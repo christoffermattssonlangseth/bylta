@@ -52,6 +52,16 @@
         }
       }
     },
+    "30 %% → %lld %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 %% → %lld %%"
+          }
+        }
+      }
+    },
     "Anteckning, t.ex. ”blöt om knäna efter sandlådan”": {
       "localizations": {
         "en": {
@@ -68,6 +78,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Used when the phone's location isn't available."
+          }
+        }
+      }
+    },
+    "Att bli blöt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting wet"
           }
         }
       }
@@ -142,12 +162,42 @@
         }
       }
     },
-    "Blir blöt i overall": {
+    "Bayesiansk uppdatering: varje svar flyttar och smalnar av uppskattningen. Pedagogers svar väger tyngst, barnens lättast. Syskon lär av varandra via en gemensam familjeeffekt. Se Modellen för diagram.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gets wet in the overall"
+            "value": "Bayesian updating: every answer shifts and narrows the estimate. Teachers' answers weigh most, the children's least. Siblings learn from each other through a shared family effect. See The model for charts."
+          }
+        }
+      }
+    },
+    "Beslutet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The decision"
+          }
+        }
+      }
+    },
+    "Blir blöt en dag med 30 % risk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gets wet on a 30 % day"
+          }
+        }
+      }
+    },
+    "Blöt i galonkläder flera gånger: kolla sömmarna.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wet in rain gear several times: check the seams."
           }
         }
       }
@@ -188,6 +238,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bylta uses your location to get the SMHI forecast where the children are."
+          }
+        }
+      }
+    },
+    "Bylta är en bayesiansk modell. Den börjar med rimliga antaganden (prior), uppdaterar dem med er feedback och SMHI:s mätningar (likelihood) och väljer kläder genom att väga in all osäkerhet som finns kvar (posterior).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylta is a Bayesian model. It starts from reasonable assumptions (the prior), updates them with your feedback and SMHI's measurements (the likelihood), and chooses clothes by weighing all the uncertainty that remains (the posterior)."
           }
         }
       }
@@ -238,6 +298,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shared with"
+          }
+        }
+      }
+    },
+    "Det syskonen har gemensamt (er gård, era kläder, er bedömning). Ett nytt barn börjar här i stället för på noll.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the siblings share (your yard, your clothes, your judgement). A new child starts here instead of at zero."
           }
         }
       }
@@ -312,6 +382,36 @@
         }
       }
     },
+    "Familjeeffekt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Family effect"
+          }
+        }
+      }
+    },
+    "Familjen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The family"
+          }
+        }
+      }
+    },
+    "Feedbackdagar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback days"
+          }
+        }
+      }
+    },
     "Flyttar alla temperaturgränser för det här barnet.": {
       "localizations": {
         "en": {
@@ -322,12 +422,32 @@
         }
       }
     },
+    "Fryser lätt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs cold"
+          }
+        }
+      }
+    },
     "Fryser lätt ← %@ → Går varmt": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Runs cold ← %@ → Runs warm"
+          }
+        }
+      }
+    },
+    "Fyllt område = vad appen tror nu. Streckad linje = startgissningen. Ju smalare kurva, desto säkrare. Pedagogers svar väger mest, barnens minst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filled area = what the app believes now. Dashed line = the starting guess. The narrower the curve, the surer it is. Teachers' answers weigh most, the children's least."
           }
         }
       }
@@ -392,6 +512,16 @@
         }
       }
     },
+    "Går varmt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs warm"
+          }
+        }
+      }
+    },
     "Gården": {
       "localizations": {
         "en": {
@@ -432,12 +562,32 @@
         }
       }
     },
+    "Hur mycket varmare (+) eller kallare (−) varje plagg har visat sig vara än appens antagande, med 80 % osäkerhetsintervall. Lär sig från svar som gavs när plagget bars.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much warmer (+) or colder (−) each outfit has turned out to be than the app assumed, with 80 % credible intervals. Learned from answers given while it was worn."
+          }
+        }
+      }
+    },
     "Hur var dagen för %@?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "How was %@'s day?"
+          }
+        }
+      }
+    },
+    "Hur varmt varje barn går": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How warm each child runs"
           }
         }
       }
@@ -692,6 +842,26 @@
         }
       }
     },
+    "Modellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model"
+          }
+        }
+      }
+    },
+    "Modellen: så lär sig Bylta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model: how Bylta learns"
+          }
+        }
+      }
+    },
     "Morgonvy på låsskärmen": {
       "localizations": {
         "en": {
@@ -762,6 +932,16 @@
         }
       }
     },
+    "Ringen på kortet är posteriorsannolikheten att valet är bäst. Under Varför? syns hela fördelningen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ring on the card is the posterior probability that the choice is best. Under Why? you see the whole distribution."
+          }
+        }
+      }
+    },
     "SMHI:s data räcker bara ett dygn bakåt. Snö som legat en vecka måste du ange själv.": {
       "localizations": {
         "en": {
@@ -772,12 +952,32 @@
         }
       }
     },
+    "Sannolikhet att vara bästa valet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probability of being the best choice"
+          }
+        }
+      }
+    },
     "Snö på marken": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Snow on the ground"
+          }
+        }
+      }
+    },
+    "Som de flesta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like most kids"
           }
         }
       }
@@ -822,12 +1022,42 @@
         }
       }
     },
+    "Vad barnen ska ha på sig idag.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the kids should wear today."
+          }
+        }
+      }
+    },
     "Varför?": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Why?"
+          }
+        }
+      }
+    },
+    "Varje källas fel mot SMHI:s mätningar, som en posterior (Normal–Invers-gamma). Vikten i sammanvägningen är den förväntade precisionen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each source's error against SMHI's measurements, as a posterior (Normal–Inverse-Gamma). Its weight in the blend is the expected precision."
+          }
+        }
+      }
+    },
+    "Varje morgon räknar Bylta igenom scenarier: hur varmt barnet går (posteriorn ovan) × prognosens osäkerhet × om dagen blir blöt. För varje scenario väljs plagget med minst förväntat obehag.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every morning Bylta works through scenarios: how warm the child runs (the posterior above) × the forecast uncertainty × whether the day turns wet. In each scenario it picks the outfit with the least expected discomfort."
           }
         }
       }
@@ -872,6 +1102,26 @@
         }
       }
     },
+    "Väderkällorna": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather sources"
+          }
+        }
+      }
+    },
+    "Vågrätt: väderrisken appen räknar fram. Lodrätt: hur ofta barnet faktiskt blir blött, med osäkerhetsband. Diagonalen betyder att appen litar på vädret rakt av.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal: the risk the app computes from the weather. Vertical: how often the child actually gets wet, with an uncertainty band. The diagonal means the app trusts the weather as-is."
+          }
+        }
+      }
+    },
     "Widgets": {
       "localizations": {
         "en": {
@@ -882,12 +1132,32 @@
         }
       }
     },
+    "Ytterkläderna": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outerwear"
+          }
+        }
+      }
+    },
     "din plats": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "your location"
+          }
+        }
+      }
+    },
+    "fel ±%@ °C (%@–%@) · %lld h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "error ±%@ °C (%@–%@) · %lld h"
           }
         }
       }
@@ -938,6 +1208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Age: %lld"
+          }
+        }
+      }
+    },
+    "Öppna Bylta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Bylta"
           }
         }
       }
