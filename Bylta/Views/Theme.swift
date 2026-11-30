@@ -117,7 +117,7 @@ enum Look {
         case .winterOverall: "snowflake"
         case .linedRainGear: "umbrella.fill"
         case .rainGear: "cloud.rain.fill"
-        case .softshell: "wind"
+        case .softshell: "cloud.drizzle.fill"
         case .lightJacket: "leaf.fill"
         case .noJacket: "sun.max.fill"
         }
@@ -150,7 +150,7 @@ enum Look {
     }
 
     static func emoji(_ b: BaseLayer) -> String { "🐑" }
-    static func emoji(_ m: MidLayer) -> String { "🧶" }
+    static func emoji(_ m: MidLayer) -> String { m == .insulated ? "🧥" : "🧶" }
     static func emoji(_ h: Hat) -> String { h == .sun ? "👒" : "🧢" }
     static func emoji(_ m: Mittens) -> String { "🧤" }
     static func emoji(_ b: Boots) -> String {

@@ -31,7 +31,7 @@ public struct ReasonFormatter: Sendable {
         case .winterOverall: t("Vinteroverall", "Winter overall")
         case .linedRainGear: t("Fodrade galonkläder", "Lined rain gear")
         case .rainGear: t("Galonkläder", "Rain gear")
-        case .softshell: t("Skaljacka + skalbyxor", "Softshell jacket + trousers")
+        case .softshell: t("Skalkläder", "Shell jacket + trousers")
         case .lightJacket: t("Tunn jacka", "Light jacket")
         case .noJacket: t("Ingen jacka", "No jacket")
         }
@@ -44,6 +44,7 @@ public struct ReasonFormatter: Sendable {
         case .none: nil
         case .fleece: t("Fleece", "Fleece")
         case .thickWool: t("Tjock ylletröja", "Thick wool sweater")
+        case .insulated: t("Dunväst eller fodrad mellanjacka", "Down vest or insulated mid-layer")
         }
     }
     public func name(_ h: Hat) -> String? {

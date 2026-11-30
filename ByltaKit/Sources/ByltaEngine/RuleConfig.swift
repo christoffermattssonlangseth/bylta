@@ -87,8 +87,35 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     /// Rain above this effective temperature no longer forces rain gear; it is weighed instead.
     public var warmRainFrom = 16.0
     public var unlinedRainGearWarmFrom = 18.0
-    public var softshellCoolFrom = 5.0
-    public var softshellWarmFrom = 15.0
+    /// Shell clothing (skalkläder) is as warm as what's under it (Skidjacka.se; Polarn O. Pyret's layer principle):
+    /// over fleece +5…+15 °C, over thick wool 0…+10 °C, over an insulated mid-layer −10…+3 °C.
+    /// `bulk` is a small cost for heavier layers, so the lightest sufficient one is chosen.
+    public struct ShellLayer: Sendable, Codable, Equatable {
+        public var mid: MidLayer
+        public var from: Double
+        public var to: Double
+        public var bulk: Double
+    }
+    public var shellLayers: [ShellLayer] = [
+        ShellLayer(mid: .fleece, from: 5, to: 15, bulk: 0),
+        ShellLayer(mid: .thickWool, from: 0, to: 10, bulk: 0.1),
+        ShellLayer(mid: .insulated, from: -10, to: 3, bulk: 0.3),
+    ]
+    public var softshellCoolFrom: Double { shellLayers.map(\.from).min() ?? 5 }
+    public var softshellWarmFrom: Double { shellLayers.map(\.to).max() ?? 15 }
+
+    /// Shell clothing lets snow in at the waist when children sit in it, and Skidjacka.se recommends an overall
+    /// rather than a shell for children under about 4–5.
+    public var shellSnowCost = 0.6
+    public var shellMinimumAge = 4
+    public var shellYoungChildCost = 0.4
+
+    /// The best middle layer under shell clothing at effective temperature e, and its cost.
+    public func shellOption(effective e: Double) -> (mid: MidLayer, cost: Double) {
+        shellLayers.map { l in
+            (l.mid, max(0, l.from - e) * coolCostPerDegree + max(0, e - l.to) * warmCostPerDegree + l.bulk)
+        }.min { $0.1 < $1.1 } ?? (.fleece, 0)
+    }
     public var lightJacketCoolFrom = 12.0
     public var lightJacketWarmFrom = 21.0
     public var noJacketCoolFrom = 18.0

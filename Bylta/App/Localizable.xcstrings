@@ -352,6 +352,16 @@
         }
       }
     },
+    "Bylta föreslår bara det ni har. Skalkläder värms av lagret under: fleece från +5 °C, tjock ull från 0 °C, dunväst ner mot −10 °C.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylta only suggests what you have. Shell clothing is as warm as the layer underneath: fleece from +5 °C, thick wool from 0 °C, a down vest down to about −10 °C."
+          }
+        }
+      }
+    },
     "Bylta är en bayesiansk modell. Den börjar med rimliga antaganden (prior), uppdaterar dem med er feedback och SMHI:s mätningar (likelihood) och väljer kläder genom att väga in all osäkerhet som finns kvar (posterior).": {
       "localizations": {
         "en": {
@@ -1788,6 +1798,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Widgets"
+          }
+        }
+      }
+    },
+    "Ytterkläder som finns": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outerwear we have"
           }
         }
       }

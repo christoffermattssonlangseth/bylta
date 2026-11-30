@@ -150,6 +150,17 @@ private struct MinuteRow: View {
 
 struct ChildEditView: View {
     @Bindable var child: ChildRecord
+
+    /// nil means "owns everything"; toggling a garment off stores the full set minus it.
+    private func ownsBinding(_ g: Garment) -> Binding<Bool> {
+        Binding(
+            get: { child.ownedItems?.contains(g) ?? true },
+            set: { on in
+                var set = child.ownedItems ?? Garment.all
+                if on { set.insert(g) } else { set.remove(g) }
+                child.ownedItems = set == Garment.all ? nil : set
+            })
+    }
     @Environment(\.modelContext) private var context
     @Query private var feedback: [FeedbackRecord]
     private var formatter: ReasonFormatter { ReasonFormatter(language: AppSettings.language) }
@@ -161,6 +172,18 @@ struct ChildEditView: View {
             Section {
                 TextField("Namn", text: $child.name)
                 Stepper("Ålder: \(child.ageYears) år", value: $child.ageYears, in: 1...7)
+            }
+            Section {
+                ForEach(Outerwear.allCases, id: \.self) { o in
+                    Toggle(isOn: ownsBinding(.outerwear(o))) {
+                        Label(formatter.name(o), systemImage: Look.symbol(o))
+                    }
+                }
+                Toggle(isOn: ownsBinding(.mid(.insulated))) {
+                    Label(formatter.name(MidLayer.insulated) ?? "", systemImage: "square.stack.3d.up.fill")
+                }
+            } header: { Text("Ytterkläder som finns") } footer: {
+                Text("Bylta föreslår bara det ni har. Skalkläder värms av lagret under: fleece från +5 °C, tjock ull från 0 °C, dunväst ner mot −10 °C.")
             }
             Section {
                 VStack(alignment: .leading) {
@@ -196,6 +219,7 @@ struct ChildEditView: View {
             }
         }
         .navigationTitle(child.name)
+        .onChange(of: child.ownedItemsData) { LearningService.invalidate() }
         .onDisappear {
             try? context.save()
             LearningService.invalidate()

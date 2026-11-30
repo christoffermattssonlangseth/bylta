@@ -11,7 +11,7 @@ import Foundation
             date: local(2027, 4, 20, 7),
             forecast: forecastDay(2027, 4, 20) { h in H(t: h < 12 ? 9 : 12, rh: 60, wind: 2, cloud: 4) },
             recent: observedNight(2027, 4, 20) { _ in (t: 5, mm: 0) })
-        let r = recommend(day)
+        let r = recommend(day, shellChild)
         #expect(r.zone == .mild)
         #expect(r.outerwear == .softshell)
         #expect(!r.packOther)

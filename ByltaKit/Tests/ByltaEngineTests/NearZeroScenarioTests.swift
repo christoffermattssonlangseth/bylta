@@ -210,8 +210,8 @@ import Foundation
         // +1 °C: a child who runs warm (+3) is at +4 → rain gear; one who runs cold (−3) is at −2 → overall.
         let fc = forecastDay(2026, 12, 13) { _ in H(t: 1, rh: 85, wind: 0.5) }
         let day = DayInput(date: local(2026, 12, 13, 7), forecast: fc, recent: observedNight(2026, 12, 13) { _ in (t: -2, mm: 0) })
-        let warm = recommend(day, ChildProfile(name: "Varm", ageYears: 5, baseOffset: 3))
-        let cold = recommend(day, ChildProfile(name: "Kall", ageYears: 3, baseOffset: -3))
+        let warm = recommend(day, ChildProfile(name: "Varm", ageYears: 5, baseOffset: 3, ownedItems: child.ownedItems))
+        let cold = recommend(day, ChildProfile(name: "Kall", ageYears: 3, baseOffset: -3, ownedItems: child.ownedItems))
         #expect(warm.outerwear == .linedRainGear)
         #expect(cold.outerwear == .winterOverall)
         #expect(cold.hat != .none)

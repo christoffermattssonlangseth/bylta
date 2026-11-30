@@ -4,7 +4,9 @@ public enum Outerwear: String, Sendable, Codable, CaseIterable, Hashable {
     case winterOverall      // vinteroverall
     case linedRainGear      // fodrade galonbyxor + galonjacka
     case rainGear           // ofodrade galonkläder
-    case softshell          // skaljacka + skalbyxor (spring/autumn, dry)
+    /// Skalkläder: unlined, breathable shell jacket + trousers. Its warmth comes from the middle layer underneath
+    /// (the stored name is kept for compatibility).
+    case softshell
     case lightJacket        // tunn jacka (late spring, early autumn)
     case noJacket           // summer: just clothes
 
@@ -15,7 +17,7 @@ public enum Outerwear: String, Sendable, Codable, CaseIterable, Hashable {
         switch self {
         case .winterOverall: 1
         case .linedRainGear, .rainGear: 0
-        case .softshell: 0.45
+        case .softshell: 0.15   // taped seams, but children sit in slush
         case .lightJacket: 0.9
         case .noJacket: 0.8
         }
@@ -28,9 +30,11 @@ public enum BaseLayer: String, Sendable, Codable, CaseIterable, Hashable {
 
 public enum MidLayer: String, Sendable, Codable, CaseIterable, Hashable, Comparable {
     case none, fleece, thickWool
+    /// Down vest or insulated mid jacket, for shell clothing in the cold.
+    case insulated
     public static func < (a: Self, b: Self) -> Bool { a.order < b.order }
-    var order: Int { switch self { case .none: 0; case .fleece: 1; case .thickWool: 2 } }
-    var warmer: MidLayer { switch self { case .none: .fleece; case .fleece, .thickWool: .thickWool } }
+    var order: Int { switch self { case .none: 0; case .fleece: 1; case .thickWool: 2; case .insulated: 3 } }
+    var warmer: MidLayer { switch self { case .none: .fleece; case .fleece, .thickWool: .thickWool; case .insulated: .insulated } }
 }
 
 public enum Hat: String, Sendable, Codable, CaseIterable, Hashable {
@@ -67,4 +71,18 @@ public enum Garment: Hashable, Sendable, Codable {
     case mittens(Mittens)
     case boots(Boots)
     case woolBase
+}
+
+extension Garment {
+    /// Every garment the app knows, for "the family owns everything except …".
+    public static var all: Set<Garment> {
+        var s = Set<Garment>()
+        Outerwear.allCases.forEach { s.insert(.outerwear($0)) }
+        MidLayer.allCases.filter { $0 != .none }.forEach { s.insert(.mid($0)) }
+        Hat.allCases.filter { $0 != .none }.forEach { s.insert(.hat($0)) }
+        Mittens.allCases.filter { $0 != .none }.forEach { s.insert(.mittens($0)) }
+        Boots.allCases.forEach { s.insert(.boots($0)) }
+        s.insert(.woolBase)
+        return s
+    }
 }
