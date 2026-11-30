@@ -34,6 +34,10 @@ public struct ChildRecommendation: Sendable, Codable, Equatable {
     public var exposure: DayExposure
     /// Posterior over outfits: the share of scenarios in which each outerwear is the best choice.
     public var scenarioShares: [Outerwear: Double]
+    /// Coldest window as it feels for the kids: wind chill at child height plus raw cold (before the child's own offset).
+    public var feelsLikeForKids: Double = 0
+    /// How much colder raw cold made the coldest-feeling window (°C, ≥ 0).
+    public var rawColdEffect: Double = 0
     /// P(the backup `alternative` is clearly better than `outerwear` today): the "chance it's needed".
     /// The posterior weight of scenarios where the alternative costs more than `RuleConfig.acceptableRegret` less.
     public var backupNeed: Double
@@ -57,6 +61,11 @@ public struct RecommendationEngine: Sendable {
         .map { $0 / Double.pi.squareRoot() }
 
     public func signals(for day: DayInput) -> DaySignals { SignalAnalyzer(config: config).analyze(day) }
+
+    /// How cold a window feels for the kids: wind chill at child height plus the learned raw-cold effect.
+    public func feelsForKids(_ w: WindowSignals) -> Double { w.feelsLike - rawColdEffect(w) }
+    /// The raw-cold part alone (°C, ≥ 0).
+    public func rawColdEffect(_ w: WindowSignals) -> Double { max(0, rawnessEffect * (w.rawness ?? 0)) }
 
     /// Nil when the forecast doesn't cover any outdoor window.
     public func recommend(for day: DayInput, child: ChildProfile) -> ChildRecommendation? {
@@ -321,7 +330,8 @@ public struct RecommendationEngine: Sendable {
                                    coldestFeelsLike: ws.map(\.feelsLike).min()!, warmestTemperature: ws.map(\.maxTemperature).max()!,
                                    probabilityWet: pDay, rawness: maxRawness)
 
-        return ChildRecommendation(
+        let coldest = ws.min { feelsForKids($0) < feelsForKids($1) }!
+        var result = ChildRecommendation(
             childID: child.id, childName: child.name, zone: zone, outerwear: outerwear, confidence: confidence,
             alternative: alternative, packOther: packOther, changeAtLunchTo: changeTo,
             base: base, mid: fMid, hat: fHat, mittens: fMittens, boots: fBoots, pack: pack,
@@ -329,6 +339,9 @@ public struct RecommendationEngine: Sendable {
             probabilityWetFromAbove: pAboveDay, probabilityWetGround: pGroundDay, probabilityWet: pDay,
             exposure: exposure, scenarioShares: share,
             backupNeed: backupNeed)
+        result.feelsLikeForKids = feelsForKids(coldest)
+        result.rawColdEffect = rawColdEffect(coldest)
+        return result
     }
 
     // MARK: Costs

@@ -51,7 +51,7 @@ struct TodayView: View {
                 VStack(spacing: 12) {
                     Header(date: date, onSettings: { showSettings = true })
                     DayToggle(selection: $dayOffset)
-                    if let s = signals { WindowStrip(signals: s, formatter: formatter) }
+                    if let s = signals { WindowStrip(signals: s, formatter: formatter, engine: engine) }
 
                     if children.isEmpty {
                         EmptyChildren { showSettings = true }
@@ -187,10 +187,35 @@ private struct DayToggle: View {
 private struct WindowStrip: View {
     let signals: DaySignals
     let formatter: ReasonFormatter
+    let engine: RecommendationEngine
 
     var body: some View {
         HStack(spacing: 10) {
             ForEach(signals.windows, id: \.window) { w in
+                InfoChip(text: breakdown(w)) { tile(w) }
+            }
+        }
+        .animation(.spring, value: signals.windows.map(\.meanTemperature))
+    }
+
+    /// "Air +1.9 · wind −3.1 · raw −1.2 = feels −2.4 for the kids", with the reasons.
+    private func breakdown(_ w: WindowSignals) -> String {
+        let wind = w.feelsLike - w.minTemperature
+        let raw = engine.rawColdEffect(w)
+        var parts = [String(localized: "Luften: \(formatter.temp(w.minTemperature)) som kallast.")]
+        parts.append(wind < -0.05
+            ? String(localized: "Vinden i barnhöjd: \(formatter.temp(wind)).")
+            : String(localized: "Nästan vindstilla i barnhöjd."))
+        if raw > 0.05 {
+            parts.append(String(localized: "Rå kyla: \(formatter.temp(-raw)) (\(Int((w.meanHumidity ?? 0).rounded())) % luftfuktighet, mulet). Fukten gör kläderna mindre varma och solen värmer inte."))
+        } else {
+            parts.append(String(localized: "Ingen rå kyla: torr luft eller sol."))
+        }
+        parts.append(String(localized: "Känns som \(formatter.temp(engine.feelsForKids(w))) för barnen, innan Bylta tar hänsyn till hur varmt varje barn går."))
+        return parts.joined(separator: "\n")
+    }
+
+    @ViewBuilder private func tile(_ w: WindowSignals) -> some View {
                 HStack(spacing: 10) {
                     Image(systemName: Look.symbol(for: w))
                         .symbolRenderingMode(.hierarchical)
@@ -200,7 +225,7 @@ private struct WindowStrip: View {
                         Text(Look.shortTemp(w.meanTemperature))
                             .font(.system(.title3, design: .rounded).weight(.semibold))
                             .contentTransition(.numericText(value: w.meanTemperature))
-                        Text("\(timeRange(w.window)) · känns \(Look.shortTemp(w.feelsLike))")
+                        Text("\(timeRange(w.window)) · känns \(Look.shortTemp(engine.feelsForKids(w)))\(engine.rawColdEffect(w) >= 0.5 ? " · rått" : "")")
                             .font(.caption2).foregroundStyle(.white.opacity(0.6))
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }
@@ -212,9 +237,6 @@ private struct WindowStrip: View {
                 .glassCard(radius: 18)
                 .accessibilityElement(children: .combine)
                 .accessibilityHint(Text(groundText(w.ground)))
-            }
-        }
-        .animation(.spring, value: signals.windows.map(\.meanTemperature))
     }
 
     private func groundText(_ g: GroundState) -> String {

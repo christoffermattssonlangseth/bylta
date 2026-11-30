@@ -33,6 +33,17 @@ import Foundation
         #expect(raw.exposure.coldestFeelsLike == crisp.exposure.coldestFeelsLike, "wind chill and rawness are stored apart")
     }
 
+    @Test func feelsLikeForKidsIncludesRawCold() {
+        let raw = recommend(day(96, cloud: 8)), crisp = recommend(day(60, cloud: 1))
+        #expect(raw.rawColdEffect > 1.2, "about ρ·r = 1.5 on a fully raw day")
+        #expect(abs(raw.feelsLikeForKids - (raw.exposure.coldestFeelsLike - raw.rawColdEffect)) < 1e-9)
+        #expect(crisp.rawColdEffect == 0)
+        #expect(crisp.feelsLikeForKids == crisp.exposure.coldestFeelsLike)
+        let e = RecommendationEngine()
+        let w = e.signals(for: day(96, cloud: 8)).windows[0]
+        #expect(e.feelsForKids(w) < w.feelsLike)
+    }
+
     @Test func noLearnedEffectMeansNoDifference() {
         let e = RecommendationEngine(rawnessEffect: 0)
         let a = e.recommend(for: day(60, cloud: 1), child: child)!, b = e.recommend(for: day(96, cloud: 8), child: child)!

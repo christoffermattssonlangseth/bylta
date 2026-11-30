@@ -40,7 +40,7 @@ enum WidgetPublisher {
             return WidgetSnapshot.Day(
                 date: date, title: title,
                 summary: "\(Look.shortTemp(first.meanTemperature)) → \(Look.shortTemp(last.meanTemperature)) · " +
-                    String(localized: "känns \(Look.shortTemp(signals.windows.map(\.feelsLike).min()!))"),
+                    String(localized: "känns \(Look.shortTemp(signals.windows.map(engine.feelsForKids).min()!))"),
                 symbol: Look.symbol(for: first), mood: [mesh[0], mesh[4], mesh[8]], kids: kids)
         }
         let snapshot = WidgetSnapshot(today: day(0, title: String(localized: "Idag")),

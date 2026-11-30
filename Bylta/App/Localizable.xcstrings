@@ -2,6 +2,16 @@
   "sourceLanguage": "sv",
   "version": "1.0",
   "strings": {
+    " · rått": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · raw"
+          }
+        }
+      }
+    },
     "%@ chans att %@ räcker bra idag.": {
       "localizations": {
         "en": {
@@ -52,12 +62,12 @@
         }
       }
     },
-    "%@ · känns %@": {
+    "%@ · känns %@%@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ · feels %@"
+            "value": "%@ · feels %@%@"
           }
         }
       }
@@ -992,6 +1002,16 @@
         }
       }
     },
+    "Ingen rå kyla: torr luft eller sol.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No raw cold: dry air or sunshine."
+          }
+        }
+      }
+    },
     "Ingen station": {
       "localizations": {
         "en": {
@@ -1092,6 +1112,16 @@
         }
       }
     },
+    "Känns som %@ för barnen, innan Bylta tar hänsyn till hur varmt varje barn går.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feels like %@ for the kids, before Bylta accounts for how warm each child runs."
+          }
+        }
+      }
+    },
     "Känns som %@: en tunn mössa räcker.": {
       "localizations": {
         "en": {
@@ -1118,6 +1148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to iCloud in Settings to sync."
+          }
+        }
+      }
+    },
+    "Luften: %@ som kallast.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Air: %@ at the coldest."
           }
         }
       }
@@ -1322,6 +1362,16 @@
         }
       }
     },
+    "Nästan vindstilla i barnhöjd.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost no wind at child height."
+          }
+        }
+      }
+    },
     "Observationer: %@": {
       "localizations": {
         "en": {
@@ -1418,6 +1468,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Raw cold (damp and grey)"
+          }
+        }
+      }
+    },
+    "Rå kyla: %@ (%lld %% luftfuktighet, mulet). Fukten gör kläderna mindre varma och solen värmer inte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raw cold: %@ (%lld %% humidity, overcast). Damp makes clothes less warm, and there is no sun to warm."
           }
         }
       }
@@ -1718,6 +1778,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Who says so?"
+          }
+        }
+      }
+    },
+    "Vinden i barnhöjd: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind at child height: %@."
           }
         }
       }

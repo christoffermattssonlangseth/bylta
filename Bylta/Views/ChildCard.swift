@@ -250,7 +250,8 @@ struct Explainer {
     let rec: ChildRecommendation
     let formatter: ReasonFormatter
 
-    private var feels: String { formatter.temp(rec.exposure.coldestFeelsLike) }
+    /// Wind chill plus raw cold: how it feels for the kids.
+    private var feels: String { formatter.temp(rec.feelsLikeForKids) }
     private func pct(_ p: Double) -> String { Look.pct(p) }
 
     var zone: String {
