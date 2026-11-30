@@ -132,27 +132,51 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var individualSD = 1.12
     /// Prior SD (°C) of how much warmer (+) or colder (−) each outerwear performs than its nominal band.
     public var outfitShiftSD = 1.0
-    /// Expert priors on garment shifts, e.g. from the preschool's own rules: mean (°C) per garment.
-    /// Garments not listed use Normal(0, outfitShiftSD).
-    public var outfitPriorMeans: [Outerwear: Double] = [:]
-    /// How sure we are of an expert rule: the prior SD (°C) for garments in `outfitPriorMeans`.
-    public var expertPriorSD = 0.75
+    /// Prior knowledge about garments' comfort limits, from several sources (clothing guides, the preschool's
+    /// rule, …). Combined by precision weighting in `outfitPrior(_:)`. Empty by default: the engine is neutral,
+    /// and the app supplies its sources.
+    public var priorSources: [PriorSource] = []
+    /// SD (°C) and dependence weight used for a preschool rule entered by the user.
+    public var preschoolRuleSD = 0.75
+    public var preschoolRuleWeight = 0.7
 
-    /// The prior on a garment's shift β_o.
+    /// The prior on a garment's shift β_o: the precision-weighted combination of every source about it,
+    /// or Normal(0, outfitShiftSD) if there is none.
+    ///
+    /// Each source says "comfortable from ℓ_k ± s_k" with weight w_k ∈ (0, 1] (w < 1 for sources that are
+    /// not independent of the others). Treating them as Gaussian evidence about the limit ℓ,
+    ///     precision  = Σ w_k / s_k²,   mean ℓ̄ = Σ (w_k / s_k²) ℓ_k / precision,
+    /// and the shift is β = L_o − ℓ̄ (a garment that needs it warmer than nominal performs colder).
     public func outfitPrior(_ o: Outerwear) -> (mean: Double, sd: Double) {
-        if let m = outfitPriorMeans[o] { return (m, expertPriorSD) }
-        return (0, outfitShiftSD)
+        guard let c = combinedLowerLimit(o) else { return (0, outfitShiftSD) }
+        return (band(o).0 - c.mean, c.sd)
     }
 
-    /// Encodes a rule like "lined rain gear from +5 °C" as an expert prior on that garment's shift:
-    /// a garment that needs it 2 °C warmer than nominal performs 2 °C colder, so β = nominal − rule.
+    /// The combined lower comfort limit for a garment from all prior sources, or nil if there are none.
+    public func combinedLowerLimit(_ o: Outerwear) -> (mean: Double, sd: Double)? {
+        let sources = priorSources.filter { $0.outerwear == o }
+        guard !sources.isEmpty else { return nil }
+        let precision = sources.reduce(0) { $0 + $1.weight / ($1.sd * $1.sd) }
+        let mean = sources.reduce(0) { $0 + $1.weight / ($1.sd * $1.sd) * $1.lowerLimit } / precision
+        return (mean, (1 / precision).squareRoot())
+    }
+
+    /// Adds, replaces or (with nil) removes the preschool's rule for a garment.
     public mutating func setLowerLimitRule(_ o: Outerwear, from limit: Double?) {
-        guard let limit else { outfitPriorMeans[o] = nil; return }
-        outfitPriorMeans[o] = band(o).0 - limit
+        priorSources.removeAll { $0.kind == .preschool && $0.outerwear == o }
+        if let limit {
+            priorSources.append(PriorSource(kind: .preschool, outerwear: o, lowerLimit: limit,
+                                            sd: preschoolRuleSD, weight: preschoolRuleWeight))
+        }
     }
 
     public init() {}
     public static let `default` = RuleConfig()
+
+    /// The built-in published guidance for Swedish preschool clothing: shell/lined rain gear is used from about
+    /// +3…+5 °C on dry days (Utebarn, Test.se, Bergans, Familjeliv; see the paper), so +4 ± 1.5 °C.
+    public static let swedishClothingGuides = PriorSource(kind: .guides, outerwear: .linedRainGear,
+                                                          lowerLimit: 4, sd: 1.5, weight: 1)
 
     /// The effective-temperature band in which an outerwear is comfortable (layers adapted).
     public func band(_ o: Outerwear) -> (Double, Double) {
@@ -170,5 +194,27 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public func comfortMargin(_ o: Outerwear, effective e: Double) -> Double {
         let (lo, hi) = band(o)
         return e < lo ? e - lo : (e > hi ? e - hi : 0)
+    }
+}
+
+/// One piece of prior knowledge about a garment's lower comfort limit.
+public struct PriorSource: Sendable, Codable, Equatable {
+    public enum Kind: String, Sendable, Codable { case guides, preschool, parent, other }
+    public var kind: Kind
+    public var outerwear: Outerwear
+    /// "Comfortable from this effective temperature" (°C).
+    public var lowerLimit: Double
+    /// How uncertain the source is (°C).
+    public var sd: Double
+    /// Dependence weight in (0, 1]: 1 for an independent source, less when it likely shares information
+    /// with another source (teachers who have read the same guides).
+    public var weight: Double
+
+    public init(kind: Kind, outerwear: Outerwear, lowerLimit: Double, sd: Double, weight: Double = 1) {
+        self.kind = kind
+        self.outerwear = outerwear
+        self.lowerLimit = lowerLimit
+        self.sd = sd
+        self.weight = weight
     }
 }

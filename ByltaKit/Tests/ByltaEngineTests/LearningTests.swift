@@ -244,14 +244,32 @@ import Foundation
 @Suite struct ExpertPriorTests {
     @Test func preschoolRuleBecomesAPriorOnTheGarmentShift() {
         var config = RuleConfig()
+        #expect(config.outfitPrior(.linedRainGear).mean == 0, "the engine is neutral without sources")
         config.setLowerLimitRule(.linedRainGear, from: 5)        // teachers: "lined rain gear from +5 °C"
-        #expect(config.outfitPrior(.linedRainGear).mean == -2)  // nominal +3, so it performs 2 °C colder
-        #expect(config.outfitPrior(.linedRainGear).sd == config.expertPriorSD)
+        #expect(abs(config.outfitPrior(.linedRainGear).mean - (-2)) < 1e-9)  // nominal +3, so it performs 2 °C colder
+        #expect(abs(config.outfitPrior(.linedRainGear).sd - config.preschoolRuleSD / config.preschoolRuleWeight.squareRoot()) < 1e-9)
         #expect(config.outfitPrior(.winterOverall).mean == 0)
         let fit = FamilyModel(config: config).current([.init(child: child, days: [])])
         #expect(abs(fit.outfitShiftMeans[.linedRainGear]! - (-2)) < 0.05, "with no feedback the posterior is the rule")
         config.setLowerLimitRule(.linedRainGear, from: nil)
         #expect(config.outfitPrior(.linedRainGear).mean == 0)
+    }
+
+    @Test func sourcesCombineByPrecision() {
+        var config = RuleConfig()
+        config.priorSources = [RuleConfig.swedishClothingGuides]           // +4 ± 1.5
+        config.setLowerLimitRule(.linedRainGear, from: 3)                  // +3 ± 0.75, weight 0.7
+        let c = config.combinedLowerLimit(.linedRainGear)!
+        #expect(c.mean > 3 && c.mean < 3.5, "between the sources, closer to the more precise teachers")
+        #expect(c.sd < 0.75 / 0.7.squareRoot() && c.sd < 1.5, "more certain than either source alone")
+        // A source that agrees with the others narrows the prior without moving it much.
+        config.priorSources.append(PriorSource(kind: .parent, outerwear: .linedRainGear, lowerLimit: c.mean, sd: 1))
+        let c2 = config.combinedLowerLimit(.linedRainGear)!
+        #expect(abs(c2.mean - c.mean) < 1e-9 && c2.sd < c.sd)
+        // Dependence: down-weighting a source widens the result.
+        var dependent = config
+        dependent.priorSources = dependent.priorSources.map { var s = $0; s.weight *= 0.5; return s }
+        #expect(dependent.combinedLowerLimit(.linedRainGear)!.sd > c2.sd)
     }
 
     @Test func ruleMovesTheDecisionAndFeedbackCanStillOverrideIt() {

@@ -295,7 +295,7 @@ private struct PreschoolRulesSection: View {
                 }
             }
         } header: { Text("Förskolans regler") } footer: {
-            Text("Skriv in vad pedagogerna säger. Bylta utgår från regeln men kan justera den med er feedback, och den delas med den andra föräldern. Utan regel används +3 °C, vad pedagoger och svenska klädguider brukar säga.")
+            Text("Skriv in vad pedagogerna säger. Regeln vägs ihop med svenska klädguider (+3 till +5 °C) och justeras sedan av er feedback. Den delas med den andra föräldern. Se Modellen för hur källorna vägs ihop.")
         }
         .onChange(of: linedFrom) {
             LearningService.invalidate()

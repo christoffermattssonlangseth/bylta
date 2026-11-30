@@ -131,7 +131,7 @@ Figure~\ref{fig:dag} shows the model. Four groups of unknowns are learned: child
 
 \subsection{Comfort: a hierarchical ordinal model}\label{sec:comfort}
 
-Each garment has a nominal comfort band $[L_o,U_o]$ in effective temperature (e.g.\ winter overall up to $1$\,\textdegree C, lined rain gear $0$ to $10$\,\textdegree C). If child $i$ wore $o_{id}$ at wind-chill temperature $f_{id}$, the \emph{margin}
+Each garment has a nominal comfort band $[L_o,U_o]$ in effective temperature (e.g.\ winter overall up to $+3$\,\textdegree C, lined rain gear $+3$ to $+10$\,\textdegree C, following preschool practice). If child $i$ wore $o_{id}$ at wind-chill temperature $f_{id}$, the \emph{margin}
 \begin{equation}
 m_{id}=M_{o_{id}}\big(f_{id}+\theta^0_i+\beta_{o_{id}}\big),\qquad M_o(e)=\min(0,e-L_o)+\max(0,e-U_o),
 \end{equation}
@@ -155,7 +155,11 @@ This is exact up to the grid and costs $O(nG^2)$ for $n$ children, milliseconds 
 
 \subsection{Learned garment limits}\label{sec:outfit}
 
-Garments differ from their nominal bands, so each gets a shift $\beta_o\sim\N(0,1)$ (positive: warmer than nominal), informed only by reports given while wearing $o$, and only near its band's edges. Rather than a joint grid over $\beta$ and all $\theta_i$, we alternate (twice): fit the comfort model with $\beta$ at its posterior mean, then compute each $p(\beta_o\mid\data,\hat\theta)$ on a grid with the $\theta_i$ fixed at their posterior means. This empirical-Bayes step ignores uncertainty in $\hat\theta$, so the $\beta$ posteriors are too narrow and attenuated (Section~\ref{sec:experiments}). The decision rule evaluates garment $o$ at $e+\E[\beta_o]$.
+Garments differ from their nominal bands, so each gets a shift $\beta_o$ (positive: warmer than nominal), informed only by reports given while wearing $o$, and only near its band's edges. Its prior combines every available source of prior knowledge about the garment's lower comfort limit: published clothing guides, the preschool's own rule (``lined rain gear from $+3$\,\textdegree C''), or a parent's. Source $k$ states a limit $\ell_k\pm s_k$ with a dependence weight $w_k\in(0,1]$ (below one when it likely rests on the same information as another source, e.g.\ teachers who have read the same guides), and the sources are combined as Gaussian evidence,
+\begin{equation}
+\bar\ell=\frac{\sum_k w_k s_k^{-2}\,\ell_k}{\sum_k w_k s_k^{-2}},\qquad \beta_o\sim\N\Big(L_o-\bar\ell,\ \big(\textstyle\sum_k w_ks_k^{-2}\big)^{-1}\Big),
+\end{equation}
+or $\N(0,1)$ without sources. In the app, Swedish clothing guides give $+4\pm1.5$\,\textdegree C for lined rain gear and a preschool rule enters with $\pm0.75$\,\textdegree C and $w=0.7$; a rule of $+3$\,\textdegree C then gives a prior limit of $+3.3\pm0.8$\,\textdegree C, more certain than either source and closer to the more precise one. Feedback then updates this prior like any other. Rather than a joint grid over $\beta$ and all $\theta_i$, we alternate (twice): fit the comfort model with $\beta$ at its posterior mean, then compute each $p(\beta_o\mid\data,\hat\theta)$ on a grid with the $\theta_i$ fixed at their posterior means. This empirical-Bayes step ignores uncertainty in $\hat\theta$, so the $\beta$ posteriors are too narrow and attenuated (Section~\ref{sec:experiments}). The decision rule evaluates garment $o$ at $e+\E[\beta_o]$.
 
 \subsection{Getting wet: Bayesian recalibration}\label{sec:wet}
 
@@ -224,9 +228,9 @@ All experiments run the production engine through a separate simulation target w
 \label{fig:decision}
 \end{figure}
 
-\paragraph{Decision posterior.} Figure~\ref{fig:decision} shows $\pi(o)$ across temperatures. At $+1$\,\textdegree C on a dry day the overall is optimal in 63\,\% of scenarios, yet the Bayes action is lined rain gear: when the overall is wrong it is more wrong. This asymmetric-loss case is why the app reports the probability of small regret rather than $\pi(o^\star)$.
+\paragraph{Decision posterior.} Figure~\ref{fig:decision} shows $\pi(o)$ across temperatures. At $+3$\,\textdegree C on a dry day the overall is strictly optimal in 64\,\% of scenarios, yet the Bayes action is lined rain gear, which is within the regret tolerance in 80\,\%: when the overall is wrong it is more wrong. This asymmetric-loss case is why the app reports the probability of small regret rather than $\pi(o^\star)$.
 
-\paragraph{Learning a child.} A child with offset $\theta^\ast\in\{-2,0,2\}$ is simulated for 40 days in closed loop (recommend, report with probability 0.85, update; 200 replicates). The mean absolute error falls from 2.0 to 0.68\,\textdegree C after 5 days and 0.26 after 40 (Figure~\ref{fig:learning}a), and 80\,\% credible intervals cover the truth in 85--93\,\% of replicates, slightly conservatively (b). With misspecified feedback (logistic noise, true $\tau=1.0$), the error plateaus at 0.43 and coverage falls to 67\,\%.
+\paragraph{Learning a child.} A child with offset $\theta^\ast\in\{-2,0,2\}$ is simulated for 40 days in closed loop (recommend, report with probability 0.85, update; 200 replicates). The mean absolute error falls from 2.0 to 0.69\,\textdegree C after 5 days and 0.27 after 40 (Figure~\ref{fig:learning}a), and 80\,\% credible intervals cover the truth in 82--92\,\% of replicates, slightly conservatively (b). With misspecified feedback (logistic noise, true $\tau=1.0$), the error plateaus at 0.41 and coverage falls to 72\,\%.
 
 \paragraph{Siblings.} Families have $\delta\sim\N(0,1)$ and three children $\theta_i=\delta+\epsilon_i$ with $\epsilon_i\sim\N(0,s^2)$. Two older siblings have 30 days of feedback; the youngest has $k$. With similar siblings ($s=0.5$) the hierarchy cuts the new child's error from 1.12 to 0.70\,\textdegree C at $k=0$ and stays ahead for about ten days; with dissimilar siblings ($s=1.5$) the two models are indistinguishable (Figure~\ref{fig:learning}c).
 
@@ -261,11 +265,11 @@ All experiments run the production engine through a separate simulation target w
 \label{fig:learning}
 \end{figure}
 
-\paragraph{Garment limits.} Two children alternate between lined rain gear ($[-3,4]$\,\textdegree C, true shift $-2$) and the overall for 40 days. The lined gear's posterior moves to about $-1.2$ while the overall's stays at zero (Figure~\ref{fig:rest}a), but it is attenuated: its 80\,\% interval excludes the truth, because many reports fall inside the band where the margin is flat and the plug-in $\hat\theta$ absorbs part of the signal. A joint grid over $(\theta,\beta)$ would remove the latter. The learned shift moves the whole band, so lined rain gear stays optimal up to $+6$ rather than $+4$\,\textdegree C on showery days.
+\paragraph{Garment limits.} Two children alternate between lined rain gear ($[-3,4]$\,\textdegree C, true shift $-2$) and the overall for 40 days. The lined gear's posterior moves to about $-1.4$ while the overall's stays at zero (Figure~\ref{fig:rest}a), but it is attenuated: the mean stops short of the truth and its 80\,\% interval only just reaches it, because many reports fall inside the band where the margin is flat and the plug-in $\hat\theta$ absorbs part of the signal. A joint grid over $(\theta,\beta)$ would remove the latter. The learned shift moves the whole band: at $+6$\,\textdegree C on a showery day, lined rain gear's probability of being optimal rises from 0.23 to 0.74.
 
 \paragraph{Wetness and sources.} For a puddle-seeker ($a=1$, $b^w=1$) and a child who stays dry ($a=-1.2$, $b^w=0.8$), the mean absolute calibration error falls from 0.16--0.21 under the prior to 0.04--0.05 after 90 days (Figure~\ref{fig:rest}b). Three sources with error SDs 0.6, 0.9 and 1.4\,\textdegree C (AR(1), $\rho=0.8$) reach blend weights 0.60, 0.28 and 0.12 within ten days, against an optimum of 0.62, 0.28 and 0.11 (c). The blend's RMSE is 0.45\,\textdegree C, close to the optimal 0.47 and below equal weights (0.57) or the best source alone (0.56--0.61). Because the simulated errors are more autocorrelated than $\kappa$ assumes, the RMSE intervals are somewhat too narrow; the weights are unaffected.
 
-\paragraph{Regret.} Over 60 days ($-8$ to $12$\,\textdegree C, 40\,\% rainy days, 150 replicates), we compare Bylta learning in closed loop with an unpersonalised rule (offset fixed at zero) against an oracle that knows $\theta^\ast$. The rule's regret grows linearly, to 7.3 loss units for a cold-running child; Bylta's flattens after one to two weeks, at 1.5 (Figure~\ref{fig:rest}d; 3.0 vs.\ 0.5 for a warm-running child).
+\paragraph{Regret.} Over 60 days ($-8$ to $12$\,\textdegree C, 40\,\% rainy days, 150 replicates), we compare Bylta learning in closed loop with an unpersonalised rule (offset fixed at zero) against an oracle that knows $\theta^\ast$. The rule's regret grows linearly, to 8.2 loss units for a cold-running child; Bylta's flattens after one to two weeks, at 1.3 (Figure~\ref{fig:rest}d; 4.6 vs.\ 0.9 for a warm-running child).
 
 \begin{figure}[t]
 \centering

@@ -122,6 +122,16 @@
         }
       }
     },
+    "Annan källa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other source"
+          }
+        }
+      }
+    },
     "Anteckning, t.ex. ”blöt om knäna efter sandlådan”": {
       "localizations": {
         "en": {
@@ -442,6 +452,16 @@
         }
       }
     },
+    "Efter er feedback": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After your feedback"
+          }
+        }
+      }
+    },
     "Eftermiddag från": {
       "localizations": {
         "en": {
@@ -572,6 +592,16 @@
         }
       }
     },
+    "Fodrat galon räcker från …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lined rain gear is enough from …"
+          }
+        }
+      }
+    },
     "Fryser lätt": {
       "localizations": {
         "en": {
@@ -652,12 +682,32 @@
         }
       }
     },
+    "Förskolans regel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preschool's rule"
+          }
+        }
+      }
+    },
     "Förskolans regler": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Preschool's rules"
+          }
+        }
+      }
+    },
+    "Förälders regel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parent's rule"
           }
         }
       }
@@ -1342,6 +1392,16 @@
         }
       }
     },
+    "Sammanvägt före feedback": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combined, before feedback"
+          }
+        }
+      }
+    },
     "Sannolikhet att vara bästa valet": {
       "localizations": {
         "en": {
@@ -1372,12 +1432,12 @@
         }
       }
     },
-    "Skriv in vad pedagogerna säger. Bylta utgår från regeln men kan justera den med er feedback, och den delas med den andra föräldern. Utan regel används +3 °C, vad pedagoger och svenska klädguider brukar säga.": {
+    "Skriv in vad pedagogerna säger. Regeln vägs ihop med svenska klädguider (+3 till +5 °C) och justeras sedan av er feedback. Den delas med den andra föräldern. Se Modellen för hur källorna vägs ihop.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enter what the teachers say. Bylta starts from the rule but can adjust it with your feedback, and it's shared with the other parent. Without a rule it uses +3 °C, which is what teachers and Swedish clothing guides usually say."
+            "value": "Enter what the teachers say. The rule is combined with Swedish clothing guides (+3 to +5 °C) and then adjusted by your feedback. It's shared with the other parent. See The model for how the sources combine."
           }
         }
       }
@@ -1438,6 +1498,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cool but dry: thin gloves are enough."
+          }
+        }
+      }
+    },
+    "Svenska klädguider": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swedish clothing guides"
           }
         }
       }
@@ -1538,6 +1608,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Why?"
+          }
+        }
+      }
+    },
+    "Varje källa är bevis med sin egen osäkerhet. De vägs ihop med precision (1/varians); källor som troligen bygger på samma information (×0,7) räknas lite lägre så att ingenting räknas dubbelt. Er feedback uppdaterar sedan resultatet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each source is evidence with its own uncertainty. They are combined by precision (1/variance); sources that probably rest on the same information (×0.7) count a little less so nothing is counted twice. Your feedback then updates the result."
           }
         }
       }

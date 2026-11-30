@@ -43,7 +43,8 @@ enum AppSettings {
     /// Engine configuration with the preschool's rules applied as expert priors.
     static var ruleConfig: RuleConfig {
         var c = RuleConfig()
-        c.setLowerLimitRule(.linedRainGear, from: preschoolLinedFrom)
+        c.priorSources = [RuleConfig.swedishClothingGuides]   // published guidance
+        c.setLowerLimitRule(.linedRainGear, from: preschoolLinedFrom)  // the preschool's own rule, if any
         return c
     }
 

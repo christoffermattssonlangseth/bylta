@@ -39,6 +39,8 @@ struct ModelView: View {
                 Text("Det syskonen har gemensamt (er gård, era kläder, er bedömning). Ett nytt barn börjar här i stället för på noll.")
             }
 
+            PriorSourcesSection(formatter: f, learned: fit.outfitShifts[.linedRainGear])
+
             Section {
                 OutfitShiftChart(shifts: fit.outfitShifts, formatter: f)
             } header: { Text("Ytterkläderna") } footer: {
@@ -265,5 +267,52 @@ private struct SourceSkillChart: View {
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+/// How the prior knowledge about lined rain gear's limit is put together, before and after feedback.
+private struct PriorSourcesSection: View {
+    let formatter: ReasonFormatter
+    let learned: ComfortBelief?
+
+    var body: some View {
+        let config = AppSettings.ruleConfig
+        let o = Outerwear.linedRainGear
+        let sources = config.priorSources.filter { $0.outerwear == o }
+        Section {
+            ForEach(Array(sources.enumerated()), id: \.offset) { _, s in
+                LabeledContent {
+                    Text("\(formatter.temp(s.lowerLimit)) ± \(String(format: "%.2g", s.sd))" + (s.weight < 1 ? " · ×\(String(format: "%.1f", s.weight))" : ""))
+                        .monospacedDigit()
+                } label: {
+                    Label(name(s.kind), systemImage: icon(s.kind))
+                }
+            }
+            if let c = config.combinedLowerLimit(o) {
+                LabeledContent {
+                    Text("\(formatter.temp(c.mean)) ± \(String(format: "%.1f", c.sd))").monospacedDigit().bold()
+                } label: { Label("Sammanvägt före feedback", systemImage: "sum") }
+            }
+            if let b = learned {
+                let (lo, _) = config.band(o)
+                LabeledContent {
+                    Text("\(formatter.temp(lo - b.mean)) ± \(String(format: "%.1f", b.sd))").monospacedDigit().bold()
+                } label: { Label("Efter er feedback", systemImage: "person.2.fill") }
+            }
+        } header: { Text("Fodrat galon räcker från …") } footer: {
+            Text("Varje källa är bevis med sin egen osäkerhet. De vägs ihop med precision (1/varians); källor som troligen bygger på samma information (×0,7) räknas lite lägre så att ingenting räknas dubbelt. Er feedback uppdaterar sedan resultatet.")
+        }
+    }
+
+    private func name(_ k: PriorSource.Kind) -> String {
+        switch k {
+        case .guides: String(localized: "Svenska klädguider")
+        case .preschool: String(localized: "Förskolans regel")
+        case .parent: String(localized: "Förälders regel")
+        case .other: String(localized: "Annan källa")
+        }
+    }
+    private func icon(_ k: PriorSource.Kind) -> String {
+        switch k { case .guides: "book.fill"; case .preschool: "building.2.fill"; case .parent: "person.fill"; case .other: "questionmark.circle" }
     }
 }
