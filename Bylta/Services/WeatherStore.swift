@@ -39,7 +39,8 @@ final class WeatherStore {
 
     var isStale: Bool { fetchedAt.map { Date.now.timeIntervalSince($0) > 3 * 3600 } ?? true }
 
-    func refreshIfStale() async { if isStale { await refresh() } }
+    /// Also refetches when the cache predates multi-source blending (no sources recorded).
+    func refreshIfStale() async { if isStale || sources.isEmpty { await refresh() } }
 
     func refresh() async {
         guard !isLoading else { return }

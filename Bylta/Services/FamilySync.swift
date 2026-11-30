@@ -93,8 +93,9 @@ final class FamilySync {
             try await engine.fetchChanges()
             try await engine.sendChanges()
             lastSync = .now
+            lastError = nil
         } catch {
-            lastError = error.localizedDescription
+            lastError = Self.describe(error)
         }
     }
 
@@ -152,7 +153,7 @@ final class FamilySync {
             role = .owner
             presentSharingController(share)
         } catch {
-            lastError = error.localizedDescription
+            lastError = Self.describe(error)
         }
     }
 
@@ -182,7 +183,7 @@ final class FamilySync {
             lastSync = .now
             await refreshShareInfo()
         } catch {
-            lastError = error.localizedDescription
+            lastError = Self.describe(error)
         }
     }
 
@@ -407,6 +408,26 @@ final class FamilySync {
         try? context.save()
     }
 
+    // MARK: Errors
+
+    /// Turns CloudKit errors into something a parent can act on.
+    static func describe(_ error: Error) -> String {
+        guard let ck = error as? CKError else { return error.localizedDescription }
+        switch ck.code {
+        case .requestRateLimited, .serviceUnavailable, .zoneBusy:
+            let minutes = max(1, Int(((ck.retryAfterSeconds ?? 60) / 60).rounded(.up)))
+            return String(localized: "iCloud är upptaget just nu. Bylta försöker igen automatiskt om ungefär \(minutes) min.")
+        case .networkUnavailable, .networkFailure:
+            return String(localized: "Ingen anslutning till iCloud. Synkar när du är online igen.")
+        case .notAuthenticated:
+            return String(localized: "Logga in på iCloud i Inställningar för att synka.")
+        case .quotaExceeded:
+            return String(localized: "Din iCloud-lagring är full.")
+        default:
+            return ck.localizedDescription
+        }
+    }
+
     // MARK: State persistence
 
     private func loadState(_ key: String) -> CKSyncEngine.State.Serialization? {
@@ -456,6 +477,7 @@ final class FamilySync {
             applyingRemote = false
             try? context.save()
             lastSync = .now
+            lastError = nil
 
         case .sentRecordZoneChanges(let e):
             e.savedRecords.forEach(remember)
@@ -478,7 +500,7 @@ final class FamilySync {
                      .zoneBusy, .notAuthenticated, .operationCancelled:
                     break // CKSyncEngine retries these
                 default:
-                    lastError = failure.error.localizedDescription
+                    lastError = Self.describe(failure.error)
                 }
             }
             if !resend.isEmpty { engine.state.add(pendingRecordZoneChanges: resend.map { .saveRecord($0) }) }

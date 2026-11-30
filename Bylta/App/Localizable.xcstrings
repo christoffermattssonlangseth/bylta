@@ -252,6 +252,16 @@
         }
       }
     },
+    "Din iCloud-lagring är full.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iCloud storage is full."
+          }
+        }
+      }
+    },
     "Du behåller en egen kopia, men den synkas inte längre.": {
       "localizations": {
         "en": {
@@ -492,6 +502,16 @@
         }
       }
     },
+    "Ingen anslutning till iCloud. Synkar när du är online igen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection to iCloud. Syncing when you're back online."
+          }
+        }
+      }
+    },
     "Ingen feedback ännu.": {
       "localizations": {
         "en": {
@@ -578,6 +598,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to iCloud in Settings to share with another parent."
+          }
+        }
+      }
+    },
+    "Logga in på iCloud i Inställningar för att synka.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to iCloud in Settings to sync."
           }
         }
       }
@@ -868,6 +898,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "the preschool"
+          }
+        }
+      }
+    },
+    "iCloud är upptaget just nu. Bylta försöker igen automatiskt om ungefär %lld min.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud is busy right now. Bylta will retry automatically in about %lld min."
           }
         }
       }
