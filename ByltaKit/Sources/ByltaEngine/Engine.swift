@@ -31,11 +31,18 @@ public struct ChildRecommendation: Sendable, Codable, Equatable {
     public var probabilityWetGround: Double
     public var probabilityWet: Double
     public var exposure: DayExposure
+    /// Posterior over outfits: the share of scenarios in which each outerwear is the best choice.
+    public var scenarioShares: [Outerwear: Double]
 }
 
 public struct RecommendationEngine: Sendable {
     public var config: RuleConfig
-    public init(config: RuleConfig = .default) { self.config = config }
+    /// Posterior-mean outfit shifts (°C) learned by `FamilyModel`: + the outfit performs warmer than its nominal band.
+    public var outfitShifts: [Outerwear: Double]
+    public init(config: RuleConfig = .default, outfitShifts: [Outerwear: Double] = [:]) {
+        self.config = config
+        self.outfitShifts = outfitShifts
+    }
 
     /// Gauss–Hermite nodes and weights (5 points) for integrating over a Normal.
     static let ghNodes = [-2.020182870456086, -0.9585724646138185, 0, 0.9585724646138185, 2.020182870456086]
@@ -54,9 +61,9 @@ public struct RecommendationEngine: Sendable {
         guard !ws.isEmpty else { return nil }
 
         // Per-child probabilities.
-        let shift = child.wetness.logOddsShift(config: config)
+        // The weather says how wet the yard gets; this child's calibration says how wet *they* get.
         let pAbove = ws.map(\.probabilityWetFromAbove)
-        let pGround = ws.map { Physics.logistic(Physics.logit($0.probabilityWetGround) + shift) }
+        let pGround = ws.map { child.wetness.calibrate($0.probabilityWetGround) }
         let pWindow = zip(pAbove, pGround).map { 1 - (1 - $0) * (1 - $1) }
         let pDay = SignalAnalyzer(config: config).combineCorrelated(pWindow, independence: 0.5)
         let pAboveDay = 1 - pAbove.reduce(1) { $0 * (1 - $1) }
@@ -280,14 +287,16 @@ public struct RecommendationEngine: Sendable {
             base: base, mid: fMid, hat: fHat, mittens: fMittens, boots: fBoots, pack: pack,
             outerwearWhy: outerWhy, layersWhy: layersWhy, packWhy: packWhy,
             probabilityWetFromAbove: pAboveDay, probabilityWetGround: pGroundDay, probabilityWet: pDay,
-            exposure: exposure)
+            exposure: exposure, scenarioShares: share)
     }
 
     // MARK: Costs
 
     /// Thermal discomfort (points) of an outerwear at an effective temperature, layers adapted.
-    func thermalCost(_ o: Outerwear, effective e: Double) -> Double {
+    /// The family's learned outfit shift moves the whole curve (a warmer-than-assumed overall is comfortable colder).
+    func thermalCost(_ o: Outerwear, effective eIn: Double) -> Double {
         let c = config
+        let e = eIn + (outfitShifts[o] ?? 0)
         switch o {
         case .winterOverall:
             return max(0, e - c.winterOverallWarmFrom) * c.winterOverallWarmCostPerDegree
@@ -307,18 +316,7 @@ public struct RecommendationEngine: Sendable {
         }
     }
 
-    /// The effective-temperature band in which an outerwear is comfortable (layers adapted).
-    func band(_ o: Outerwear) -> (Double, Double) {
-        let c = config
-        switch o {
-        case .winterOverall: return (-40, c.winterOverallWarmFrom)
-        case .linedRainGear: return (c.linedRainGearCoolFrom, c.linedRainGearWarmFrom)
-        case .rainGear: return (c.unlinedRainGearFrom, c.unlinedRainGearWarmFrom)
-        case .softshell: return (c.softshellCoolFrom, c.softshellWarmFrom)
-        case .lightJacket: return (c.lightJacketCoolFrom, c.lightJacketWarmFrom)
-        case .noJacket: return (c.noJacketCoolFrom, 45)
-        }
-    }
+    func band(_ o: Outerwear) -> (Double, Double) { config.band(o) }
 
     /// Getting wet is miserable when it's cold and harmless when it's warm.
     func wetHarm(effective e: Double) -> Double {
@@ -327,10 +325,7 @@ public struct RecommendationEngine: Sendable {
     }
 
     /// Signed distance (°C) from the outerwear's comfort band: + too warm, − too cold.
-    func comfortMargin(_ o: Outerwear, effective e: Double) -> Double {
-        let (lo, hi) = band(o)
-        return e < lo ? e - lo : (e > hi ? e - hi : 0)
-    }
+    func comfortMargin(_ o: Outerwear, effective e: Double) -> Double { config.comfortMargin(o, effective: e) }
 
     func substitute(child: ChildProfile, mid: MidLayer, hat: Hat, mittens: Mittens, boots: Boots,
                     why: inout [Reason]) -> (MidLayer, Hat, Mittens, Boots) {

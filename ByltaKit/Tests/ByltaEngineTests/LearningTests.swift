@@ -55,13 +55,29 @@ import Foundation
         #expect(capped.offsetMean > twoDays.offsetMean, "one day's chorus counts less than two separate days")
     }
 
-    @Test func wetnessIsBetaBinomialWithDryDenominator() {
+    @Test func wetnessCalibrationCountsWetAndDryDays() {
         let wet = learner.apply([FeedbackReport(date: .now, source: .teacher, answer: .gotWet)], exposure: exposure, to: child).0
-        #expect(wet.wetness.alpha == child.wetness.alpha + 1)
-        #expect(wet.wetness.mean > child.wetness.mean)
+        #expect(wet.wetness.calibrate(0.3) > child.wetness.calibrate(0.3))
+        #expect(wet.wetness.observations == 1)
         let dry = learner.apply([FeedbackReport(date: .now, source: .parent, answer: .justRight)], exposure: exposure, to: child).0
-        #expect(dry.wetness.beta == child.wetness.beta + 1)
-        #expect(dry.wetness.mean < child.wetness.mean)
+        #expect(dry.wetness.calibrate(0.3) < child.wetness.calibrate(0.3))
+    }
+
+    @Test func calibrationStartsAsTheIdentity() {
+        for p in [0.05, 0.3, 0.5, 0.9] {
+            #expect(abs(WetCalibration().calibrate(p) - p) < 1e-9)
+        }
+        let b = WetCalibration().band(0.3)
+        #expect(b.lo < 0.3 && 0.3 < b.hi, "the prior is honest about its uncertainty")
+    }
+
+    @Test func calibrationLearnsThatTheModelIsTooCautious() {
+        // The model keeps saying 60 %, but the child stays dry: the curve bends down at 60 %.
+        var w = WetCalibration()
+        for _ in 0..<20 { w.update(predicted: 0.6, gotWet: false, weight: 1) }
+        #expect(w.calibrate(0.6) < 0.35)
+        let band = w.band(0.6)
+        #expect(band.hi - band.lo < WetCalibration().band(0.6).hi - WetCalibration().band(0.6).lo)
     }
 
     @Test func wetInRainGearSuggestsLeakyGear() {
@@ -71,13 +87,13 @@ import Foundation
         var step: LearningStep?
         for _ in 0..<2 { (c, step) = learner.apply([FeedbackReport(date: .now, source: .parent, answer: .gotWet)], exposure: rain, to: c) }
         #expect(step?.leakyRainGearSuspected == true)
-        #expect(c.wetness.alpha == child.wetness.alpha, "rain-gear soakings don't count as ground wetness")
+        #expect(c.wetness.observations == 0, "rain-gear soakings don't count as ground wetness")
     }
 
     @Test func learnedWetnessRaisesGroundRiskForThatChild() {
         var c = child
         for _ in 0..<5 { c = learner.apply([FeedbackReport(date: .now, source: .teacher, answer: .gotWet)], exposure: exposure, to: c).0 }
-        #expect(c.wetness.logOddsShift(config: .default) > 1)
+        #expect(c.wetness.calibrate(0.3) > 0.5)
         let day = DayInput(
             date: local(2026, 12, 16, 7),
             forecast: forecastDay(2026, 12, 16) { _ in H(t: 1, rh: 85, wind: 1) },
@@ -130,5 +146,95 @@ import Foundation
         let (r, steps) = learner.replay([], for: c)
         #expect(abs(r.offsetMean - 1) < 1e-6)
         #expect(steps.isEmpty)
+    }
+}
+
+
+@Suite struct FamilyModelTests {
+    let model = FamilyModel()
+
+    func days(_ n: Int, _ answer: FeedbackAnswer, outerwear: Outerwear = .winterOverall, feels: Double = -2,
+              source: FeedbackSource = .parent, startDay: Int = 1) -> [FeedbackDay] {
+        (0..<n).map { i in
+            let date = local(2026, 12, 1, 16).addingTimeInterval(Double(startDay - 1 + i) * 86400)
+            return FeedbackDay(exposure: DayExposure(date: date, outerwear: outerwear, comfortMargin: 0,
+                                                     coldestFeelsLike: feels, warmestTemperature: feels + 2, probabilityWet: 0.1),
+                               reports: [FeedbackReport(date: date, source: source, answer: answer)])
+        }
+    }
+
+    @Test func noFeedbackGivesThePrior() {
+        let a = ChildProfile(name: "A", ageYears: 4)
+        let fit = model.fit([.init(child: a, days: [])])
+        #expect(abs(fit.profiles[a.id]!.offsetMean) < 1e-6)
+        #expect(abs(fit.profiles[a.id]!.offsetSD - 1.5) < 0.05, "marginal prior √(1² + 1.12²)")
+        #expect(fit.days == 0)
+    }
+
+    @Test func singleChildMatchesTheElementaryLearner() {
+        // With one child and fixed outfit limits, the hierarchy collapses to the plain model.
+        let a = ChildProfile(name: "A", ageYears: 4)
+        let d = days(5, .tooCold)
+        let fixed = FamilyModel(learnOutfitShifts: false).fit([.init(child: a, days: d)])
+        let plain = Learner().replay(d, for: a).0
+        #expect(abs(fixed.profiles[a.id]!.offsetMean - plain.offsetMean) < 0.05)
+    }
+
+    @Test func siblingsShareStrength() {
+        // An older sibling has been "too cold" all autumn; the new little one starts colder than the prior.
+        let big = ChildProfile(name: "Stor", ageYears: 5)
+        let small = ChildProfile(name: "Liten", ageYears: 2)
+        let fit = model.fit([.init(child: big, days: days(15, .tooCold)), .init(child: small, days: [])])
+        #expect(fit.family.mean < -0.5, "the family effect moved")
+        #expect(fit.profiles[small.id]!.offsetMean < -0.3, "the sibling with no data borrows from the family")
+        #expect(fit.profiles[small.id]!.offsetMean > fit.profiles[big.id]!.offsetMean, "but less than the child who reported")
+    }
+
+    @Test func oppositeSiblingsKeepTheirOwnPosteriors() {
+        let warm = ChildProfile(name: "Varm", ageYears: 5)
+        let cold = ChildProfile(name: "Kall", ageYears: 3)
+        let fit = model.fit([.init(child: warm, days: days(12, .tooWarm)), .init(child: cold, days: days(12, .tooCold))])
+        #expect(fit.profiles[warm.id]!.offsetMean > 1)
+        #expect(fit.profiles[cold.id]!.offsetMean < -1)
+        #expect(abs(fit.family.mean) < 0.5, "they cancel out at family level")
+    }
+
+    @Test func outfitLimitsAreLearnedFromWhatWasWorn() {
+        // Lined rain gear at −1 °C feels like (just below its 0 °C nominal limit), and both kids say "too cold"
+        // only in that outfit, while overall days are fine: the lined gear is colder than assumed.
+        let a = ChildProfile(name: "A", ageYears: 4), b = ChildProfile(name: "B", ageYears: 5)
+        let lined = days(8, .tooCold, outerwear: .linedRainGear, feels: -1)
+        let overall = days(8, .justRight, outerwear: .winterOverall, feels: -4, startDay: 20)
+        let fit = model.fit([.init(child: a, days: lined + overall), .init(child: b, days: days(8, .tooCold, outerwear: .linedRainGear, feels: -1) + days(8, .justRight, startDay: 20))])
+        #expect(fit.outfitShiftMeans[.linedRainGear]! < -0.3)
+        #expect(abs(fit.outfitShiftMeans[.noJacket]!) < 1e-6, "no evidence, no change")
+        #expect(fit.outfitShifts[.linedRainGear]!.sd < 1.0, "the posterior narrowed")
+    }
+
+    @Test func learnedOutfitShiftChangesTheDecision() {
+        // +0.5 °C, dry: borderline. If the family has learned that lined rain gear runs cold, the overall wins.
+        let day = DayInput(
+            date: local(2026, 12, 15, 7),
+            forecast: forecastDay(2026, 12, 15) { _ in H(t: 0.5, rh: 85, wind: 1) },
+            recent: observedNight(2026, 12, 15) { _ in (t: 0, mm: 0) })
+        let neutral = RecommendationEngine().recommend(for: day, child: child)!
+        let learned = RecommendationEngine(outfitShifts: [.linedRainGear: -3]).recommend(for: day, child: child)!
+        #expect(neutral.outerwear == .linedRainGear)
+        #expect(learned.outerwear == .winterOverall)
+    }
+
+    @Test func historyHasOneStepPerFeedbackDay() {
+        let a = ChildProfile(name: "A", ageYears: 4), b = ChildProfile(name: "B", ageYears: 5)
+        let fit = model.fit([.init(child: a, days: days(3, .tooCold)), .init(child: b, days: days(2, .tooWarm, startDay: 10))])
+        #expect(fit.steps[a.id]?.count == 3)
+        #expect(fit.steps[b.id]?.count == 2)
+        #expect(fit.steps[a.id]!.allSatisfy { $0.offsetAfter <= $0.offsetBefore + 1e-9 })
+    }
+
+    @Test func scenarioSharesAreAProbabilityDistribution() {
+        let day = DayInput(date: local(2026, 12, 15, 7), forecast: forecastDay(2026, 12, 15) { _ in H(t: 0.5, rh: 85, wind: 1) })
+        let r = recommend(day)
+        #expect(abs(r.scenarioShares.values.reduce(0, +) - 1) < 1e-9)
+        #expect(r.scenarioShares[r.outerwear] == r.confidence)
     }
 }

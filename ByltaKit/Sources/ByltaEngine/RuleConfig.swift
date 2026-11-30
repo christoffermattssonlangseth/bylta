@@ -118,10 +118,30 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var offsetPriorSD = 1.5
     /// Ordinal feedback model: "just right" covers latent comfort within ±tau °C.
     public var feedbackTau = 1.5
-    /// Beta prior for "got wet inside a non-waterproof outfit": mean alpha / (alpha + beta).
-    public var wetPriorAlpha = 1.0
-    public var wetPriorBeta = 4.0
+    /// Hierarchical comfort model: θ_child = δ_family + ε_child. Marginal prior SD is √(1.0² + 1.12²) ≈ 1.5.
+    public var familyShiftSD = 1.0
+    public var individualSD = 1.12
+    /// Prior SD (°C) of how much warmer (+) or colder (−) each outerwear performs than its nominal band.
+    public var outfitShiftSD = 1.0
 
     public init() {}
     public static let `default` = RuleConfig()
+
+    /// The effective-temperature band in which an outerwear is comfortable (layers adapted).
+    public func band(_ o: Outerwear) -> (Double, Double) {
+        switch o {
+        case .winterOverall: return (-40, winterOverallWarmFrom)
+        case .linedRainGear: return (linedRainGearCoolFrom, linedRainGearWarmFrom)
+        case .rainGear: return (unlinedRainGearFrom, unlinedRainGearWarmFrom)
+        case .softshell: return (softshellCoolFrom, softshellWarmFrom)
+        case .lightJacket: return (lightJacketCoolFrom, lightJacketWarmFrom)
+        case .noJacket: return (noJacketCoolFrom, 45)
+        }
+    }
+
+    /// Signed distance (°C) from the outerwear's comfort band: + too warm, − too cold, 0 inside.
+    public func comfortMargin(_ o: Outerwear, effective e: Double) -> Double {
+        let (lo, hi) = band(o)
+        return e < lo ? e - lo : (e > hi ? e - hi : 0)
+    }
 }

@@ -14,7 +14,7 @@ struct TodayView: View {
     @State private var showSettings = false
     @State private var feedbackFor: ChildRecord?
 
-    private let engine = RecommendationEngine()
+    private var engine: RecommendationEngine { LearningService.engine(in: context) }
     private var formatter: ReasonFormatter { ReasonFormatter(language: AppSettings.language) }
     private var date: Date { Calendar.current.date(byAdding: .day, value: dayOffset, to: .now)! }
 

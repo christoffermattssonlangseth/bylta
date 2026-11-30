@@ -102,6 +102,8 @@ struct ChildCard: View {
                 }
             }
             if showWhy {
+                DecisionPosterior(shares: rec.scenarioShares, chosen: rec.outerwear, accent: accent, formatter: formatter)
+                    .transition(.opacity)
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(reasons.enumerated()), id: \.offset) { _, text in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -136,6 +138,36 @@ struct ChildCard: View {
 }
 
 // MARK: - Components
+
+/// The posterior over outfits: in what share of the scenarios each outerwear is the best choice.
+private struct DecisionPosterior: View {
+    let shares: [Outerwear: Double]
+    let chosen: Outerwear
+    let accent: Color
+    let formatter: ReasonFormatter
+
+    var body: some View {
+        let rows = shares.filter { $0.value >= 0.01 }.sorted { $0.value > $1.value }
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Sannolikhet att vara bästa valet").font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
+            ForEach(rows, id: \.key) { o, p in
+                HStack(spacing: 8) {
+                    Text(formatter.name(o)).font(.caption2).frame(width: 118, alignment: .leading).lineLimit(1)
+                    GeometryReader { g in
+                        Capsule().fill(.white.opacity(0.08))
+                            .overlay(alignment: .leading) {
+                                Capsule().fill(o == chosen ? accent : .white.opacity(0.35)).frame(width: g.size.width * p)
+                            }
+                    }
+                    .frame(height: 6)
+                    Text(Look.pct(p)).font(.caption2.monospacedDigit()).frame(width: 36, alignment: .trailing)
+                }
+            }
+        }
+        .padding(10)
+        .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
 
 private struct ConfidenceRing: View {
     let value: Double

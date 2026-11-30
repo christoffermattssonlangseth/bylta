@@ -23,7 +23,8 @@ import Foundation
     @Test func disagreementBecomesSpread() {
         let agree = ForecastBlender().blend([src(.smhi, [1]), src(.yr, [1]), src(.openMeteo, [1])])
         let disagree = ForecastBlender().blend([src(.smhi, [-1]), src(.yr, [1]), src(.openMeteo, [3])])
-        #expect((agree[0].temperatureSpread ?? -1) == 0)
+        let blendSD = (1 / (3 * SourceSkill().weight(.smhi))).squareRoot()
+        #expect(abs((agree[0].temperatureSpread ?? -1) - blendSD) < 1e-9, "only the blend's own expected error")
         #expect((disagree[0].temperatureSpread ?? 0) > 1.5)
     }
 
@@ -63,6 +64,19 @@ import Foundation
         let s = SourceSkill()
         #expect(s.weight(.smhi) == s.weight(.yr))
         #expect(s.rmse(.openMeteo) == nil)
+        #expect(abs(s.posterior(.yr).expectedVariance - 1.7) < 1e-9)
+    }
+
+    @Test func conjugateUpdateNarrowsTheInterval() {
+        let observed = RecentWeather(hours: (0..<24).map { ObservedHour(time: t0.addingTimeInterval(Double($0) * 3600), temperature: 0, precipitation: 0) })
+        var skill = SourceSkill()
+        let before = skill.rmseInterval(.smhi)
+        for _ in 0..<5 { skill = skill.updated(previous: [src(.smhi, Array(repeating: 0.5, count: 24))], observed: observed) }
+        let after = skill.rmseInterval(.smhi)
+        #expect(after.hi - after.lo < before.hi - before.lo)
+        let r = skill.rmse(.smhi)!
+        #expect(after.lo < r && r < after.hi)
+        #expect(r < 1.0, "pulled from the 1.3 °C prior towards the observed 0.5 °C")
     }
 
     @Test func spreadWidensTheScenarios() {

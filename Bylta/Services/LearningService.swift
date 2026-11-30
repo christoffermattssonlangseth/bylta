@@ -19,8 +19,48 @@ enum LearningService {
         }
     }
 
+    /// Cache: the fit only changes when feedback, day records or the kids' settings change.
+    private static var cache: (key: String, fit: FamilyModel.Fit)?
+    private static var historyCache: (key: String, fit: FamilyModel.Fit)?
+
+    private static func members(in context: ModelContext) -> (key: String, members: [FamilyModel.Member]) {
+        let children = (try? context.fetch(FetchDescriptor<ChildRecord>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
+        let feedbackCount = (try? context.fetchCount(FetchDescriptor<FeedbackRecord>())) ?? 0
+        let dayCount = (try? context.fetchCount(FetchDescriptor<DayRecord>())) ?? 0
+        let key = "\(feedbackCount)-\(dayCount)-" + children.map { "\($0.id)\($0.baseOffset)" }.joined()
+        return (key, children.map { .init(child: $0.baseProfile, days: feedbackDays(for: $0, in: context)) })
+    }
+
+    /// The family's current posterior: hierarchical comfort, learned outfit limits, wet calibration.
+    static func fit(in context: ModelContext) -> FamilyModel.Fit {
+        let (key, m) = members(in: context)
+        if let c = cache, c.key == key { return c.fit }
+        let f = FamilyModel().current(m)
+        cache = (key, f)
+        return f
+    }
+
+    /// The same, replayed day by day for the history views (slower; computed on demand).
+    static func fitWithHistory(in context: ModelContext) -> FamilyModel.Fit {
+        let (key, m) = members(in: context)
+        if let c = historyCache, c.key == key { return c.fit }
+        let f = FamilyModel().fit(m)
+        historyCache = (key, f)
+        return f
+    }
+
+    /// An engine that knows what the family has learned about each outfit.
+    static func engine(in context: ModelContext) -> RecommendationEngine {
+        RecommendationEngine(outfitShifts: fit(in: context).outfitShiftMeans)
+    }
+
     static func profile(for child: ChildRecord, in context: ModelContext) -> (ChildProfile, [LearningStep]) {
-        Learner().replay(feedbackDays(for: child, in: context), for: child.baseProfile)
+        (fit(in: context).profiles[child.id] ?? child.baseProfile, [])
+    }
+
+    static func history(for child: ChildRecord, in context: ModelContext) -> (ChildProfile, [LearningStep]) {
+        let f = fitWithHistory(in: context)
+        return (f.profiles[child.id] ?? child.baseProfile, f.steps[child.id] ?? [])
     }
 
     /// Saves today's recommendation so that feedback can be read against it later.

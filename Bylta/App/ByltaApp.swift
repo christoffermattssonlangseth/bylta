@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import CloudKit
+import ByltaEngine
 
 @main
 struct ByltaApp: App {
@@ -20,8 +21,23 @@ struct ByltaApp: App {
         #if DEBUG
         if CommandLine.arguments.contains("-seedDemo"),
            (try? container.mainContext.fetchCount(FetchDescriptor<ChildRecord>())) == 0 {
-            container.mainContext.insert(ChildRecord(name: "Alva", ageYears: 5, baseOffset: 0.5, sortOrder: 0))
-            container.mainContext.insert(ChildRecord(name: "Ville", ageYears: 3, baseOffset: -1, sortOrder: 1))
+            let alva = ChildRecord(name: "Alva", ageYears: 5, baseOffset: 0.5, sortOrder: 0)
+            let ville = ChildRecord(name: "Ville", ageYears: 3, baseOffset: -1, sortOrder: 1)
+            container.mainContext.insert(alva)
+            container.mainContext.insert(ville)
+            // Two weeks of demo feedback so the model screen has something to show.
+            let cal = Calendar.current
+            for i in 1...14 {
+                let day = cal.startOfDay(for: cal.date(byAdding: .day, value: -i, to: .now)!)
+                let outer: Outerwear = i % 3 == 0 ? .linedRainGear : .winterOverall
+                for (c, answer) in [(alva, i % 4 == 0 ? FeedbackAnswer.justRight : .tooWarm),
+                                    (ville, i % 5 == 0 ? FeedbackAnswer.gotWet : .tooCold)] {
+                    let e = DayExposure(date: day.addingTimeInterval(16 * 3600), outerwear: outer, comfortMargin: 0,
+                                        coldestFeelsLike: outer == .linedRainGear ? -1 : -4, warmestTemperature: 1, probabilityWet: 0.3)
+                    container.mainContext.insert(DayRecord(childID: c.id, day: day, exposure: e, signals: nil))
+                    container.mainContext.insert(FeedbackRecord(childID: c.id, day: day, source: i % 2 == 0 ? .teacher : .parent, answer: answer))
+                }
+            }
         }
         #endif
         _weather = State(initialValue: WeatherStore(context: container.mainContext))
@@ -30,9 +46,21 @@ struct ByltaApp: App {
         _family = State(initialValue: family)
     }
 
+    @ViewBuilder private var root: some View {
+        #if DEBUG
+        if CommandLine.arguments.contains("-showModel") {
+            NavigationStack { ModelView() }
+        } else {
+            TodayView()
+        }
+        #else
+        TodayView()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            TodayView()
+            root
                 .environment(weather)
                 .environment(family)
                 .task { await family.start() }

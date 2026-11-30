@@ -20,6 +20,14 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        ModelView()
+                    } label: {
+                        Label("Modellen: så lär sig Bylta", systemImage: "chart.bar.xaxis")
+                    }
+                }
+
                 FamilySection()
 
                 Section("Barn") {
@@ -114,7 +122,7 @@ struct ChildEditView: View {
 
     var body: some View {
         let _ = feedback.count
-        let (profile, history) = LearningService.profile(for: child, in: context)
+        let (profile, history) = LearningService.history(for: child, in: context)
         Form {
             Section {
                 TextField("Namn", text: $child.name)
@@ -131,9 +139,9 @@ struct ChildEditView: View {
             Section {
                 LabeledContent("Justering totalt", value: "\(formatter.temp(profile.offsetMean)) ± \(String(format: "%.1f", profile.offsetSD))")
                 LabeledContent("Inlärt från feedback", value: formatter.temp(profile.learned.mean))
-                LabeledContent("Blir blöt i overall", value: "\(Int((profile.wetness.mean * 100).rounded())) % av dagarna")
+                LabeledContent("Blir blöt en dag med 30 % risk", value: "\(Int((profile.wetness.calibrate(0.3) * 100).rounded())) %")
             } header: { Text("Vad appen har lärt sig") } footer: {
-                Text("Bayesiansk uppdatering: varje svar flyttar och smalnar av uppskattningen. Pedagogers svar väger tyngst, barnens lättast.")
+                Text("Bayesiansk uppdatering: varje svar flyttar och smalnar av uppskattningen. Pedagogers svar väger tyngst, barnens lättast. Syskon lär av varandra via en gemensam familjeeffekt. Se Modellen för diagram.")
             }
             Section("Historik") {
                 if history.isEmpty { Text("Ingen feedback ännu.").foregroundStyle(.secondary) }

@@ -79,20 +79,28 @@ The app links them as a local package. There are no third-party dependencies.
 
 Every threshold and cost is in **`RuleConfig`** (one struct).
 
-## Learning from feedback
+## Learning from feedback (Bayesian throughout)
 
-* The feedback sources are **parent, teacher and child**. Each has its own reliability: comfort noise
-  1.2 / 1.5 / 2.5 °C, weight 1 / 1 / 0.6.
-* **Comfort** is an ordinal probit on a grid posterior (−8…+8 °C in 0.25 °C steps) over the child's learned offset θ.
-  The latent comfort is u = margin + θ, where the margin is how generous the worn outfit was.
-  "Too cold" makes small θ more likely, "too warm" large θ, and "just right" narrows the belief.
-  We don't invent "+1.5 °C" observations.
-* **Wetness** is a Beta-Binomial count of getting wet in the (non-waterproof) overall. Dry days count too,
-  so the rate isn't inflated. The learned rate shifts that child's P(wet ground) in log-odds.
-  Getting wet in rain gear twice flags the gear as possibly leaking.
-* Several reports about one day are capped at a total weight of 1.5, because they aren't independent.
-* **The feedback log is the source of truth.** `Learner.replay` rebuilds the belief from the prior every time,
-  so deleting a mistaken report undoes it. The settings show each step: before → after, ± SD.
+* **Feedback sources** are parent, teacher and child, with comfort noise 1.2 / 1.5 / 2.5 °C and weights 1 / 1 / 0.6.
+  One day's reports are capped at a total weight of 1.5.
+* **Comfort, hierarchical** (`FamilyModel`): δ ~ N(0, 1), θ_i | δ ~ N(δ, 1.12), so the marginal prior SD ≈ 1.5.
+  Each report is an ordered probit on u = margin + θ_i, with τ = 1.5. Everything is computed exactly on a
+  0.25 °C grid. The family posterior over δ multiplies each child's marginal evidence. Each child's posterior
+  combines their own likelihood with a *leave-one-out* family prior, so a child doesn't count their own data twice.
+* **Outfit limits** (learned thresholds): β_o ~ N(0, 1) per outerwear shifts its comfort band. It is fitted from
+  reports given while wearing o, conditioning on the children's posterior means, with two coordinate rounds
+  (empirical Bayes). The engine evaluates every thermal cost at e + E[β_o].
+* **Wetness**: Bayesian logistic calibration σ(a + b·logit p), with a ~ N(0, 0.7) and b ~ N(1, 0.35),
+  on an exact 25 × 17 grid. The engine applies the posterior-mean map to the ground-wetness probability.
+  Getting wet in rain gear is counted separately and suggests a leak.
+* **Weather sources** (`SourceSkill`): hourly error ~ N(0, σ²) with σ² ~ Inverse-Gamma(α, β) and prior
+  α = 3, β = 3.4. Each hour counts 0.25 of an observation (autocorrelation), with forgetting 0.97 towards
+  the prior. Weights are E[1/σ²]. The blend's predictive SD adds 1/Σ E[1/σ²] to the mixture variance.
+* **The decision**: expected discomfort over 10 scenarios (5-point Gauss–Hermite over the child's posterior
+  and the forecast spread, × wet/dry day). `scenarioShares` is the posterior probability that each outerwear is best.
+* **The feedback log is the source of truth.** `FamilyModel.fit` replays it day by day for the history,
+  while `current` gives only the posterior, which is what the Today screen and the widgets use (cached in
+  `LearningService`). Deleting a report and refitting undoes it.
 
 ## Persistence (SwiftData)
 
@@ -107,7 +115,7 @@ Small settings (outdoor windows, preschool coordinates, snow on the ground) live
 
 ## Tests
 
-`cd ByltaKit && swift test`: 54 tests.
+`cd ByltaKit && swift test`: 90 tests.
 * The spec's scenarios: wet snow at +0.5 °C, a frozen morning turning into a thawing afternoon, dry −1 °C with strong wind, rain at +3 °C after a cold night.
 * Codex's review: trace drizzle vs a soaking burst, correlated rain hours, freezing rain, old snow
   with no recent precipitation, refreeze after rain (icy), missing fields, DST, custom windows, coarse 12 h steps.

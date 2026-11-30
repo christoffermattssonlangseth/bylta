@@ -50,15 +50,57 @@ Bylta was built for the hard zone around 0 °C, where every other app gives up.
 | **Three forecasts, blended** | SMHI, Yr (MET Norway) and Open-Meteo are merged hour by hour. The source that has best matched the measurements near you counts most, and when the sources disagree Bylta says so. |
 | **Correlated rain hours** | One storm over three hours is one risk, not three, so you don't get rain gear for a passing shower. |
 
-## It learns your kids 🧠
+## Bayesian at heart 🧠
 
-Some kids run warm and some freeze at +5. After pickup, tap one of 🥶 😊 🥵 💧 for each child, and **so can the preschool teachers and the kids themselves**:
+Every part of Bylta that learns is a Bayesian model, and every decision weighs all the uncertainty that's left. Nothing is a black box: the app's **Modellen** screen draws every posterior live.
 
-- Each answer updates a **Bayesian estimate** of how warm or cold that child runs. A teacher who saw the whole day counts for more than *"I'm not cold!"* from a four-year-old.
-- "Got wet" is tracked separately, with honest statistics where dry days count too. If a child keeps getting wet *in* rain gear, Bylta suggests checking the seams.
-- Everything is **transparent**: the settings show each adjustment, before → after, with the uncertainty. Delete a mis-tap and the history recomputes.
+```mermaid
+flowchart LR
+    subgraph Weather["🌦️ Weather"]
+        S[SMHI] --> B
+        Y[Yr] --> B
+        O[Open-Meteo] --> B
+        B["Blend<br/><i>Normal–Inverse-Gamma<br/>skill per source</i>"]
+    end
+    subgraph Family["👨‍👩‍👧 Your family"]
+        D["Family effect δ"] --> T1["Child θ₁"]
+        D --> T2["Child θ₂"]
+        BO["Outfit limits β"]
+        W["Wet calibration<br/>σ(a + b·logit p)"]
+    end
+    B --> X{{"Expected discomfort<br/>over the posterior"}}
+    T1 --> X
+    T2 --> X
+    BO --> X
+    W --> X
+    X --> R["👕 Outfit + confidence"]
+    F["😊 🥶 🥵 💧<br/>parent · teacher · child"] -.likelihood.-> T1
+    F -.-> T2
+    F -.-> BO
+    F -.-> W
+    M["SMHI station<br/>observations"] -.likelihood.-> B
+```
 
-No black box and no cloud account. It's simple statistics you can read.
+| What is learned | Prior | Likelihood | Posterior |
+|---|---|---|---|
+| **How warm each child runs** | Your slider ± 1.5 °C | Ordered probit on 🥶 😊 🥵, with each reporter's own noise (teacher > parent > child) | Exact grid posterior |
+| **The family effect**, shared by siblings | Normal(0, 1 °C) | All children's reports (hierarchical: θ_child = δ_family + ε) | A new sibling starts from what the others have taught the model |
+| **Outfit limits**, e.g. "lined rain gear works down to 0 °C" | Normal(0, 1 °C) around the nominal limit | Reports given *while wearing* that outfit | Learned thresholds, with 80 % credible intervals |
+| **Getting wet** | "Trust the weather model" (a = 0, b = 1) | 💧 vs dry days in non-waterproof clothes | Bayesian logistic calibration per child, with a credible band |
+| **Each weather source's accuracy** | RMSE ≈ 1.3 °C | Hourly errors vs SMHI station measurements | Normal–Inverse-Gamma (conjugate), with forgetting so it tracks the season |
+
+**The decision is Bayesian too.** Each morning Bylta integrates over the child's posterior, the blended forecast's predictive spread and the probability of a wet day. It then picks the outfit with the **lowest expected discomfort**. The confidence ring is the *posterior probability that this outfit is the best choice*, and "Varför?" shows the whole distribution:
+
+```
+Probability of being the best choice
+Lined rain gear  ████████████░░░░  74 %
+Winter overall   ████░░░░░░░░░░░░  24 %
+Softshell        ░░░░░░░░░░░░░░░░   2 %
+```
+
+So when Yr and SMHI disagree, or you've only given three answers so far, Bylta knows it's less sure and packs the other set.
+
+**What isn't learned (yet):** snow-vs-rain and the ground state are naive-Bayes log-odds models with hand-set likelihood ratios (the ground model is calibrated per child by the wetness layer). The base thresholds are in [`RuleConfig`](ByltaKit/Sources/ByltaEngine/RuleConfig.swift) as prior means.
 
 ## Built right
 
@@ -67,7 +109,7 @@ No black box and no cloud account. It's simple statistics you can read.
 - **Private by design**: your kids' profiles and feedback live on your phone (SwiftData), and only sync through your own iCloud if you share with the other parent.
 - **Swedish first**, with English localisation.
 - **No third-party dependencies**: SwiftUI, SwiftData, CoreLocation and Foundation only.
-- **54 unit tests**: the rule engine is a pure Swift package, tested on the tricky cases such as wet snow at +0.5 °C, a frozen morning that thaws by afternoon, dry −1 °C in strong wind, rain at +3 °C after a cold night, refrozen puddles and DST days.
+- **90 unit tests**: the rule engine is a pure Swift package, tested on the tricky cases such as wet snow at +0.5 °C, a frozen morning that thaws by afternoon, dry −1 °C in strong wind, rain at +3 °C after a cold night, refrozen puddles and DST days.
 
 ## Under the hood
 
@@ -82,7 +124,7 @@ docs/             ARCHITECTURE.md: the full design; logo/: editable SVG logos (l
 scripts/          install-device.sh, render-icon.sh
 ```
 
-Every threshold lives in one struct, [`RuleConfig`](ByltaKit/Sources/ByltaEngine/RuleConfig.swift), for tuning.
+Every threshold and prior lives in one struct, [`RuleConfig`](ByltaKit/Sources/ByltaEngine/RuleConfig.swift). The Bayesian learning is in [`FamilyModel`](ByltaKit/Sources/ByltaEngine/FamilyModel.swift), [`WetCalibration`](ByltaKit/Sources/ByltaEngine/Child.swift) and [`SourceSkill`](ByltaKit/Sources/ByltaEngine/Blending.swift).
 The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Try it

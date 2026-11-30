@@ -10,7 +10,7 @@ enum WidgetPublisher {
     static let autoMorningKey = "morningLiveActivity"
 
     static func publish(weather: WeatherStore, children: [ChildRecord], context: ModelContext) {
-        let engine = RecommendationEngine()
+        let engine = LearningService.engine(in: context)
         let f = ReasonFormatter(language: AppSettings.language)
         let cal = Calendar.current
         func day(_ offset: Int, title: String) -> WidgetSnapshot.Day? {

@@ -63,14 +63,17 @@ public struct LearningStep: Sendable, Codable, Equatable {
     public var reports: [FeedbackReport]
     public var offsetBefore: Double, offsetAfter: Double
     public var sdBefore: Double, sdAfter: Double
+    /// Calibrated P(gets wet) on a day the weather model calls 30 %.
     public var wetRateBefore: Double, wetRateAfter: Double
     public var leakyRainGearSuspected: Bool
 }
 
-/// Bayesian updates from feedback. Transparent by design:
+/// The elementary Bayesian update for one child and one day:
 /// - Comfort is an ordinal probit on latent comfort u = margin + θ, where θ is the child's learned offset.
 ///   "Too cold" makes small θ (a child who runs cold) more likely, "too warm" the opposite, and "just right" narrows the belief.
-/// - Getting wet in a non-waterproof outfit is a Beta-Binomial trial. Dry days count too, so the denominator is honest.
+/// - Getting wet in a non-waterproof outfit updates a Bayesian logistic calibration of the predicted P(wet).
+///   Dry days count too, so it is honest about the denominator.
+/// `FamilyModel` builds the full hierarchical model on top of the same likelihoods.
 public struct Learner: Sendable {
     public var config: RuleConfig
     public init(config: RuleConfig = .default) { self.config = config }
@@ -78,50 +81,57 @@ public struct Learner: Sendable {
     /// Most total weight one day's reports may carry. Several reports about one day are not independent.
     static let maxWeightPerDay = 1.5
 
+    /// The ordinal comfort likelihood P(answer | latent comfort u) for one report.
+    static func comfortLikelihood(_ answer: FeedbackAnswer, u: Double, tau: Double, noise s: Double) -> Double {
+        let pCold = Physics.normalCDF((-tau - u) / s)
+        let pWarm = 1 - Physics.normalCDF((tau - u) / s)
+        switch answer {
+        case .tooCold: return pCold
+        case .tooWarm: return pWarm
+        case .justRight: return max(1 - pCold - pWarm, 1e-9)
+        case .gotWet: return 1
+        }
+    }
+
+    /// Per-report power so that one day's chorus of reports is capped.
+    static func dayScale(_ reports: [FeedbackReport]) -> Double {
+        let total = reports.reduce(0) { $0 + $1.source.weight }
+        return total > maxWeightPerDay ? maxWeightPerDay / total : 1
+    }
+
+    /// Updates a wetness calibration with one day's outcome (if it is informative).
+    static func updateWetness(_ w: inout WetCalibration, reports: [FeedbackReport], exposure: DayExposure) -> Bool {
+        let wetReports = reports.filter { $0.answer == .gotWet }
+        if exposure.outerwear.isWaterproof {
+            if let weight = wetReports.map(\.source.weight).max() {
+                w.wetInRainGear += weight
+                return w.wetInRainGear >= 2
+            }
+        } else if let weight = reports.map(\.source.weight).max() {
+            w.update(predicted: exposure.probabilityWet, gotWet: !wetReports.isEmpty, weight: weight)
+        }
+        return false
+    }
+
     public func apply(_ reports: [FeedbackReport], exposure: DayExposure, to child: ChildProfile) -> (ChildProfile, LearningStep) {
         var updated = child
         let before = child.learned
-        let wetBefore = child.wetness.mean
-        let total = reports.reduce(0) { $0 + $1.source.weight }
-        let scale = total > Self.maxWeightPerDay ? Self.maxWeightPerDay / total : 1
-        let tau = config.feedbackTau
+        let wetBefore = child.wetness.calibrate(0.3)
+        let scale = Self.dayScale(reports)
         let d = exposure.comfortMargin
 
         for r in reports where r.answer != .gotWet {
-            let s = r.source.comfortNoise
-            let power = r.source.weight * scale
-            updated.learned.update(power: power) { theta in
-                let u = d + theta
-                let pCold = Physics.normalCDF((-tau - u) / s)
-                let pWarm = 1 - Physics.normalCDF((tau - u) / s)
-                switch r.answer {
-                case .tooCold: return pCold
-                case .tooWarm: return pWarm
-                case .justRight: return max(1 - pCold - pWarm, 1e-9)
-                case .gotWet: return 1
-                }
+            updated.learned.update(power: r.source.weight * scale) { theta in
+                Self.comfortLikelihood(r.answer, u: d + theta, tau: config.feedbackTau, noise: r.source.comfortNoise)
             }
         }
-
-        // Wetness: one trial per day, weighted by the most reliable source that spoke.
-        let wetReports = reports.filter { $0.answer == .gotWet }
-        var leaky = false
-        if exposure.outerwear.isWaterproof {
-            if let w = wetReports.map(\.source.weight).max() {
-                updated.wetness.wetInRainGear += w
-                leaky = updated.wetness.wetInRainGear >= 2
-            }
-        } else if let w = wetReports.map(\.source.weight).max() {
-            updated.wetness.alpha += w
-        } else if let w = reports.map(\.source.weight).max() {
-            updated.wetness.beta += w
-        }
+        let leaky = Self.updateWetness(&updated.wetness, reports: reports, exposure: exposure)
 
         let step = LearningStep(
             date: exposure.date, reports: reports,
             offsetBefore: child.baseOffset + before.mean, offsetAfter: updated.offsetMean,
             sdBefore: before.sd, sdAfter: updated.learned.sd,
-            wetRateBefore: wetBefore, wetRateAfter: updated.wetness.mean,
+            wetRateBefore: wetBefore, wetRateAfter: updated.wetness.calibrate(0.3),
             leakyRainGearSuspected: leaky)
         return (updated, step)
     }
@@ -143,7 +153,7 @@ extension Learner {
     public func replay(_ days: [FeedbackDay], for child: ChildProfile) -> (ChildProfile, [LearningStep]) {
         var c = child
         c.learned = ComfortBelief(mean: 0, sd: config.offsetPriorSD)
-        c.wetness = WetnessBelief(alpha: config.wetPriorAlpha, beta: config.wetPriorBeta)
+        c.wetness = WetCalibration()
         var steps: [LearningStep] = []
         for day in days.sorted(by: { $0.exposure.date < $1.exposure.date }) where !day.reports.isEmpty {
             let (next, step) = apply(day.reports, exposure: day.exposure, to: c)
