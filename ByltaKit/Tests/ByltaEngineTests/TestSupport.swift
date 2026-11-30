@@ -43,11 +43,10 @@ func observedNight(_ y: Int, _ m: Int, _ d: Int, _ spec: (Int) -> (t: Double, mm
     return RecentWeather(hours: hours, stationName: "Test")
 }
 
-/// A family without shell clothing (the original scenario tests were written for one).
-let child = ChildProfile(name: "Elsa", ageYears: 4,
-                         ownedItems: Garment.all.subtracting([.outerwear(.softshell), .mid(.insulated)]))
-/// A family that has shell clothing too.
-let shellChild = ChildProfile(name: "Sigge", ageYears: 5)
+/// A family with the default wardrobe (no shell clothing).
+let child = ChildProfile(name: "Elsa", ageYears: 4)
+/// A family that has shell clothing and a down vest too.
+let shellChild = ChildProfile(name: "Sigge", ageYears: 5, ownedItems: Garment.all)
 
 func recommend(_ day: DayInput, _ c: ChildProfile = child, config: RuleConfig = .default) -> ChildRecommendation {
     RecommendationEngine(config: config).recommend(for: day, child: c)!

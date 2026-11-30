@@ -151,14 +151,14 @@ private struct MinuteRow: View {
 struct ChildEditView: View {
     @Bindable var child: ChildRecord
 
-    /// nil means "owns everything"; toggling a garment off stores the full set minus it.
+    /// nil means the default wardrobe (everything except shell clothing and a down vest).
     private func ownsBinding(_ g: Garment) -> Binding<Bool> {
         Binding(
-            get: { child.ownedItems?.contains(g) ?? true },
+            get: { (child.ownedItems ?? Garment.defaultOwned).contains(g) },
             set: { on in
-                var set = child.ownedItems ?? Garment.all
+                var set = child.ownedItems ?? Garment.defaultOwned
                 if on { set.insert(g) } else { set.remove(g) }
-                child.ownedItems = set == Garment.all ? nil : set
+                child.ownedItems = set == Garment.defaultOwned ? nil : set
             })
     }
     @Environment(\.modelContext) private var context

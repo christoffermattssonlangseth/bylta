@@ -85,4 +85,8 @@ extension Garment {
         s.insert(.woolBase)
         return s
     }
+
+    /// What a family is assumed to own until they say otherwise: everything except shell clothing and an
+    /// insulated middle layer, which are less common in preschool wardrobes and must be switched on.
+    public static var defaultOwned: Set<Garment> { all.subtracting([.outerwear(.softshell), .mid(.insulated)]) }
 }

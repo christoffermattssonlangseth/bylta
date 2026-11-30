@@ -132,7 +132,7 @@ public struct ChildProfile: Sendable, Codable, Equatable, Identifiable {
     /// What feedback has taught us on top of `baseOffset`.
     public var learned: ComfortBelief
     public var wetness: WetCalibration
-    /// Clothes the family owns. Nil means "assume we have everything".
+    /// Clothes the family owns. Nil means `Garment.defaultOwned` (everything except shell clothing and a down vest).
     public var ownedItems: Set<Garment>?
 
     public init(id: UUID = UUID(), name: String, ageYears: Int, baseOffset: Double = 0,
@@ -150,5 +150,5 @@ public struct ChildProfile: Sendable, Codable, Equatable, Identifiable {
     public var offsetMean: Double { baseOffset + learned.mean }
     public var offsetSD: Double { learned.sd }
 
-    func owns(_ g: Garment) -> Bool { ownedItems?.contains(g) ?? true }
+    func owns(_ g: Garment) -> Bool { (ownedItems ?? Garment.defaultOwned).contains(g) }
 }

@@ -37,8 +37,24 @@ import Foundation
     }
 
     @Test func youngestChildrenPreferTheOverall() {
-        let toddler = ChildProfile(name: "Liten", ageYears: 2)
+        let toddler = ChildProfile(name: "Liten", ageYears: 2, ownedItems: Garment.all)
         #expect(recommend(dry(-2), toddler).outerwear == .winterOverall)
+    }
+
+    @Test func shellClothingIsOptIn() {
+        #expect(!ChildProfile(name: "x", ageYears: 4).owns(.outerwear(.softshell)))
+        #expect(!ChildProfile(name: "x", ageYears: 4).owns(.mid(.insulated)))
+        #expect(ChildProfile(name: "x", ageYears: 4).owns(.outerwear(.winterOverall)))
+    }
+
+    @Test func rawNovemberDayWithoutShellsIsTheOverall() {
+        // +1.9 °C, 91 % humidity, overcast, 4 m/s, dry: feels about −2.4 °C for the kids.
+        let d = DayInput(date: local(2026, 12, 1, 7),
+                         forecast: forecastDay(2026, 12, 1) { _ in H(t: 1.9, rh: 91, wind: 4.2, pop: 0.05, cloud: 8) },
+                         recent: observedNight(2026, 12, 1) { _ in (t: 2, mm: 0) })
+        let r = recommend(d)
+        #expect(r.outerwear == .winterOverall)
+        #expect(r.confidence > 0.9)
     }
 
     @Test func familiesWithoutShellsAreUnaffected() {
