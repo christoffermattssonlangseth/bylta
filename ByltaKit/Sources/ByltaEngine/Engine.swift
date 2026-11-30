@@ -33,6 +33,9 @@ public struct ChildRecommendation: Sendable, Codable, Equatable {
     public var exposure: DayExposure
     /// Posterior over outfits: the share of scenarios in which each outerwear is the best choice.
     public var scenarioShares: [Outerwear: Double]
+    /// P(the backup `alternative` is clearly better than `outerwear` today): the "chance it's needed".
+    /// PLACEHOLDER: currently the alternative's scenario share; the engine work replaces it.
+    public var backupNeed: Double
 }
 
 public struct RecommendationEngine: Sendable {
@@ -289,7 +292,8 @@ public struct RecommendationEngine: Sendable {
             base: base, mid: fMid, hat: fHat, mittens: fMittens, boots: fBoots, pack: pack,
             outerwearWhy: outerWhy, layersWhy: layersWhy, packWhy: packWhy,
             probabilityWetFromAbove: pAboveDay, probabilityWetGround: pGroundDay, probabilityWet: pDay,
-            exposure: exposure, scenarioShares: share)
+            exposure: exposure, scenarioShares: share,
+            backupNeed: alternative.map { share[$0, default: 0] } ?? 0)
     }
 
     // MARK: Costs
