@@ -116,9 +116,25 @@ Small settings (outdoor windows, preschool coordinates, snow on the ground) live
 * SMHI: recorded snow1g/metobs fixtures (Stockholm, 2026-11-30), missing-value and −9 handling,
   nearest active station, HTTP errors, and the end-to-end fixture → engine path.
 
+## Added after the MVP
+
+* **All seasons.** Softshell, light jacket and no-jacket outerwear; sun hat, thin gloves, trainers and sandals;
+  sunscreen and a water bottle. A new `mild` zone (effective temperature ≥ +5 °C) is decided by
+  expected discomfort. Wet costs shrink as it gets warmer, and rain gear has a "doesn't breathe" cost.
+  Sun = cloud cover ≤ 3 oktas in April–September.
+* **Forecast blending** (`ForecastBlender`, `SourceSkill`). SMHI, Yr and Open-Meteo are blended per hour,
+  with weights of 1/MSE against station observations, shrunk towards a prior. `temperatureSpread`
+  (the SD of the mixture) widens the engine's scenarios.
+* **Family sharing** (`FamilySync`). CKSyncEngine syncs a "Family" zone, which the owner shares with a
+  zone-wide CKShare. Records: Child, Feedback (immutable), Day, Settings. Conflicts are last-writer-wins.
+* **Widgets and Live Activity.** The app writes a pre-formatted `WidgetSnapshot` to the App Group
+  `group.se.bylta.app.7R6QL53THM`. Widgets switch to tomorrow at 16:00. The morning Live Activity starts
+  when the app is opened between 05:00 and 09:30 and goes stale at 09:30.
+
 ## Not built yet
 
-* The morning summary (06:45) and the "How was today?" notification at 16:30, with actions per child
-  (`UNNotificationCategory`), plus `BGAppRefreshTask` so the morning notification uses fresh data.
+* The morning summary notification (06:45) and the "How was today?" notification at 16:30, with actions per child
+  (`UNNotificationCategory`), plus `BGAppRefreshTask` so widgets and notifications get fresh data without opening the app.
+  A morning notification could also start the Live Activity.
 * A UI for owned clothes (the model and engine already support them).
 * A way to tune `RuleConfig` from the app.

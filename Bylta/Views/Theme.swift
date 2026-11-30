@@ -17,30 +17,32 @@ enum WeatherMood: Equatable {
     }
 
     /// 3×3 mesh colours, top-left to bottom-right. Dark and muted, with just a tint of the day's mood.
-    var mesh: [Color] {
+    var meshHex: [UInt32] {
         switch self {
         case .winter:
-            [.hex(0x0D121C), .hex(0x111827), .hex(0x10151F),
-             .hex(0x172238), .hex(0x141C2C), .hex(0x1A2136),
-             .hex(0x1C2A40), .hex(0x18223A), .hex(0x1E2540)]
+            [0x0D121C, 0x111827, 0x10151F,
+             0x172238, 0x141C2C, 0x1A2136,
+             0x1C2A40, 0x18223A, 0x1E2540]
         case .wet:
-            [.hex(0x0B1316), .hex(0x0F1A1E), .hex(0x0E161C),
-             .hex(0x132A2E), .hex(0x11222A), .hex(0x14222E),
-             .hex(0x173337), .hex(0x152A31), .hex(0x172836)]
+            [0x0B1316, 0x0F1A1E, 0x0E161C,
+             0x132A2E, 0x11222A, 0x14222E,
+             0x173337, 0x152A31, 0x172836]
         case .between:
-            [.hex(0x121016), .hex(0x17141C), .hex(0x16121A),
-             .hex(0x221B29), .hex(0x1E1822), .hex(0x281D24),
-             .hex(0x261F2E), .hex(0x2E2228), .hex(0x332522)]
+            [0x121016, 0x17141C, 0x16121A,
+             0x221B29, 0x1E1822, 0x281D24,
+             0x261F2E, 0x2E2228, 0x332522]
         case .mild:
-            [.hex(0x0E1210), .hex(0x121815), .hex(0x101512),
-             .hex(0x1A241C), .hex(0x161E19), .hex(0x1E251B),
-             .hex(0x22301F), .hex(0x1D2A20), .hex(0x2A2E1E)]
+            [0x0E1210, 0x121815, 0x101512,
+             0x1A241C, 0x161E19, 0x1E251B,
+             0x22301F, 0x1D2A20, 0x2A2E1E]
         case .unknown:
-            [.hex(0x0F1115), .hex(0x14171C), .hex(0x111317),
-             .hex(0x1A1E25), .hex(0x16191F), .hex(0x1B1F26),
-             .hex(0x1F242C), .hex(0x1A1E25), .hex(0x1D2128)]
+            [0x0F1115, 0x14171C, 0x111317,
+             0x1A1E25, 0x16191F, 0x1B1F26,
+             0x1F242C, 0x1A1E25, 0x1D2128]
         }
     }
+
+    var mesh: [Color] { meshHex.map(Color.hex) }
 
     var accent: Color {
         switch self {
@@ -121,16 +123,19 @@ enum Look {
         }
     }
 
-    static func gradient(_ o: Outerwear) -> LinearGradient {
-        let c: [Color] = switch o {
-        case .winterOverall: [.hex(0x5873A8), .hex(0x4E5791)]
-        case .linedRainGear: [.hex(0x3F8A84), .hex(0x386F8F)]
-        case .rainGear: [.hex(0x4A86A3), .hex(0x3F8C96)]
-        case .softshell: [.hex(0x6B7F95), .hex(0x56708A)]
-        case .lightJacket: [.hex(0x6E8F6A), .hex(0x5B7E63)]
-        case .noJacket: [.hex(0xB08A55), .hex(0x9A7550)]
+    static func gradientHex(_ o: Outerwear) -> [UInt32] {
+        switch o {
+        case .winterOverall: [0x5873A8, 0x4E5791]
+        case .linedRainGear: [0x3F8A84, 0x386F8F]
+        case .rainGear: [0x4A86A3, 0x3F8C96]
+        case .softshell: [0x6B7F95, 0x56708A]
+        case .lightJacket: [0x6E8F6A, 0x5B7E63]
+        case .noJacket: [0xB08A55, 0x9A7550]
         }
-        return LinearGradient(colors: c, startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    static func gradient(_ o: Outerwear) -> LinearGradient {
+        LinearGradient(colors: gradientHex(o).map(Color.hex), startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 
     static func symbol(for w: WindowSignals) -> String {

@@ -662,6 +662,16 @@
         }
       }
     },
+    "Morgonvy på låsskärmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning view on the lock screen"
+          }
+        }
+      }
+    },
     "Namn": {
       "localizations": {
         "en": {
@@ -812,12 +822,32 @@
         }
       }
     },
+    "Visar dagens kläder på låsskärmen och i Dynamic Island från när du öppnar appen på morgonen till lämning (09:30). Lägg till Bylta-widgeten på hem- eller låsskärmen för resten av dagen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows today's clothes on the lock screen and in the Dynamic Island from when you open the app in the morning until drop-off (09:30). Add the Bylta widget to your home or lock screen for the rest of the day."
+          }
+        }
+      }
+    },
     "Väderkällor": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Weather sources"
+          }
+        }
+      }
+    },
+    "Widgets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widgets"
           }
         }
       }
@@ -838,6 +868,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "the preschool"
+          }
+        }
+      }
+    },
+    "känns %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feels %@"
           }
         }
       }

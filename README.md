@@ -33,6 +33,9 @@ Weather apps tell you the temperature. **Bylta tells you what to put on your kid
 - 🔁 **"Change after lunch"**: frozen at nine and slushy at two? It tells you to start in the overall and switch to rain gear.
 - ✨ **"Why?" in plain Swedish**: *"Räkna med slask och blöt mark efter lunch (+1 °C): 4,0 mm regn senaste dygnet."*
 - 🌙 **Tomorrow view**: lay the clothes out the night before.
+- 📱 **Widgets** on the home and lock screen, plus a **morning Live Activity** in the Dynamic Island from breakfast to drop-off.
+- 👨‍👩‍👧 **Shared family**: invite the other parent over iCloud. Same kids, same settings, one shared feedback log.
+- 🌸 **All year round**: winter overalls in January, softshell in April, sun hat and sunscreen in July.
 
 ## Why it's smarter than a temperature chart
 
@@ -44,6 +47,7 @@ Bylta was built for the hard zone around 0 °C, where every other app gives up.
 | **Ground state** | Works out from the last 24 h of SMHI observations whether the yard is frozen, snow-covered, slushy or muddy. Sandpits included. |
 | **Wind chill at child height** | Preschoolers are about a metre tall, not ten, so the 10 m wind is scaled down. |
 | **Only the hours that matter** | Just the outdoor windows (09–11 and 14–16 by default, configurable). The night doesn't count. |
+| **Three forecasts, blended** | SMHI, Yr (MET Norway) and Open-Meteo are merged hour by hour. The source that has best matched the measurements near you counts most, and when the sources disagree Bylta says so. |
 | **Correlated rain hours** | One storm over three hours is one risk, not three, so you don't get rain gear for a passing shower. |
 
 ## It learns your kids 🧠
@@ -58,9 +62,9 @@ No black box and no cloud account. It's simple statistics you can read.
 
 ## Built right
 
-- **SMHI open data**: the new `snow1g` point forecast plus station observations. Free, Swedish and accurate.
+- **Open weather data**: SMHI `snow1g` and station observations, MET Norway (Yr) and Open-Meteo. All free.
 - **Works offline**: the last forecast is cached, so the basement cloakroom with one bar of signal is fine.
-- **Private by design**: your kids' profiles and feedback live on your phone (SwiftData).
+- **Private by design**: your kids' profiles and feedback live on your phone (SwiftData), and only sync through your own iCloud if you share with the other parent.
 - **Swedish first**, with English localisation.
 - **No third-party dependencies**: SwiftUI, SwiftData, CoreLocation and Foundation only.
 - **54 unit tests**: the rule engine is a pure Swift package, tested on the tricky cases such as wet snow at +0.5 °C, a frozen morning that thaws by afternoon, dry −1 °C in strong wind, rain at +3 °C after a cold night, refrozen puddles and DST days.
@@ -68,10 +72,12 @@ No black box and no cloud account. It's simple statistics you can read.
 ## Under the hood
 
 ```
-Bylta/            SwiftUI app (iOS 17+; Liquid Glass on iOS 26+)
+Bylta/            SwiftUI app (iOS 17+; Liquid Glass on iOS 26+), family sync (CKSyncEngine)
+ByltaWidgets/     Home/lock screen widgets and the morning Live Activity
+Shared/           Snapshot model shared by the app and the widgets (App Group)
 ByltaKit/
   ByltaEngine/    Rule engine, Bayesian learning, sv/en "why" texts (pure Swift)
-  SMHIClient/     snow1g forecast + metobs observations
+  SMHIClient/     SMHI snow1g + metobs, Yr, Open-Meteo clients
 docs/             ARCHITECTURE.md: the full design; logo/: editable SVG logos (light + dark)
 scripts/          install-device.sh, render-icon.sh
 ```
@@ -89,7 +95,7 @@ cd ByltaKit && swift test
 open Bylta.xcodeproj
 
 # Install on a paired iPhone over Wi-Fi
-scripts/install-device.sh <device-udid> <team-id>
+scripts/install-device.sh <device-udid>
 ```
 
 ---

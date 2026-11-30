@@ -5,6 +5,8 @@
 	<!-- Merged with the generated Info.plist. Needed to accept iCloud share links. -->
 	<key>CKSharingSupported</key>
 	<true/>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

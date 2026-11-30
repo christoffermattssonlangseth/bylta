@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.preschoolLat) private var preschoolLat: Double?
     @AppStorage(SettingsKey.preschoolLon) private var preschoolLon: Double?
     @State private var savingLocation = false
+    @AppStorage(WidgetPublisher.autoMorningKey) private var morningActivity = true
 
     var body: some View {
         NavigationStack {
@@ -55,6 +56,15 @@ struct SettingsView: View {
                 } header: { Text("Gården") } footer: {
                     Text("SMHI:s data räcker bara ett dygn bakåt. Snö som legat en vecka måste du ange själv.")
                 }
+
+                Section {
+                    Toggle(isOn: $morningActivity) {
+                        Label("Morgonvy på låsskärmen", systemImage: "sun.horizon.fill")
+                    }
+                } header: { Text("Widgets") } footer: {
+                    Text("Visar dagens kläder på låsskärmen och i Dynamic Island från när du öppnar appen på morgonen till lämning (09:30). Lägg till Bylta-widgeten på hem- eller låsskärmen för resten av dagen.")
+                }
+                .onChange(of: morningActivity) { _, on in if !on { WidgetPublisher.endMorningActivities() } }
 
                 WeatherSourcesSection()
 

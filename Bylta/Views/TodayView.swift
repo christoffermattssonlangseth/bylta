@@ -10,6 +10,7 @@ struct TodayView: View {
     @Query private var feedback: [FeedbackRecord]   // observed so cards refresh after feedback
     @AppStorage(SettingsKey.snowOnGround) private var snowSetting = 0
     @State private var dayOffset = 0
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showSettings = false
     @State private var feedbackFor: ChildRecord?
 
@@ -94,7 +95,9 @@ struct TodayView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    private var recordKey: String { "\(weather.fetchedAt?.timeIntervalSince1970 ?? 0)-\(children.count)-\(snowSetting)" }
+    private var recordKey: String {
+        "\(weather.fetchedAt?.timeIntervalSince1970 ?? 0)-\(children.map(\.name))-\(feedback.count)-\(snowSetting)-\(scenePhase == .active)"
+    }
 
     /// Saves today's recommendation and weather snapshot so feedback can be read against them.
     private func recordToday() {
@@ -105,6 +108,7 @@ struct TodayView: View {
                 LearningService.record(rec, signals: s, day: .now, in: context)
             }
         }
+        WidgetPublisher.publish(weather: weather, children: children, context: context)
     }
 }
 
