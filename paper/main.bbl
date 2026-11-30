@@ -1,0 +1,175 @@
+\begin{thebibliography}{22}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Albert and Chib(1993)]{Albert1993bayesian}
+James~H. Albert and Siddhartha Chib.
+\newblock Bayesian analysis of binary and polychotomous response data.
+\newblock \emph{Journal of the American Statistical Association}, 88\penalty0
+  (422):\penalty0 669--679, 1993.
+\newblock \doi{10.1080/01621459.1993.10476321}.
+
+\bibitem[Berger(1985)]{Berger1985statistical}
+James~O. Berger.
+\newblock \emph{Statistical Decision Theory and {Bayesian} Analysis}.
+\newblock Springer Series in Statistics. Springer, 2nd edition, 1985.
+\newblock \doi{10.1007/978-1-4757-4286-2}.
+
+\bibitem[Cox(1958)]{Cox1958two}
+D.~R. Cox.
+\newblock Two further applications of a model for binary regression.
+\newblock \emph{Biometrika}, 45\penalty0 (3-4):\penalty0 562--565, 1958.
+\newblock \doi{10.1093/biomet/45.3-4.562}.
+
+\bibitem[Efron and Morris(1975)]{Efron1975data}
+Bradley Efron and Carl Morris.
+\newblock Data analysis using {Stein's} estimator and its generalizations.
+\newblock \emph{Journal of the American Statistical Association}, 70\penalty0
+  (350):\penalty0 311--319, 1975.
+\newblock \doi{10.1080/01621459.1975.10479864}.
+
+\bibitem[Gelman(2006)]{Gelman2006prior}
+Andrew Gelman.
+\newblock Prior distributions for variance parameters in hierarchical models
+  (comment on article by {Browne} and {Draper}).
+\newblock \emph{Bayesian Analysis}, 1\penalty0 (3):\penalty0 515--534, 2006.
+\newblock \doi{10.1214/06-ba117a}.
+
+\bibitem[Gelman et~al.(2013)Gelman, Carlin, Stern, Dunson, Vehtari, and
+  Rubin]{Gelman2013bayesian}
+Andrew Gelman, John~B. Carlin, Hal~S. Stern, David~B. Dunson, Aki Vehtari, and
+  Donald~B. Rubin.
+\newblock \emph{Bayesian Data Analysis}.
+\newblock Chapman and Hall/CRC, 3rd edition, 2013.
+\newblock \doi{10.1201/b16018}.
+
+\bibitem[Gneiting and Raftery(2007)]{Gneiting2007strictly}
+Tilmann Gneiting and Adrian~E. Raftery.
+\newblock Strictly proper scoring rules, prediction, and estimation.
+\newblock \emph{Journal of the American Statistical Association}, 102\penalty0
+  (477):\penalty0 359--378, 2007.
+\newblock \doi{10.1198/016214506000001437}.
+
+\bibitem[Gneiting et~al.(2007)Gneiting, Balabdaoui, and
+  Raftery]{Gneiting2007probabilistic}
+Tilmann Gneiting, Fadoua Balabdaoui, and Adrian~E. Raftery.
+\newblock Probabilistic forecasts, calibration and sharpness.
+\newblock \emph{Journal of the Royal Statistical Society Series B: Statistical
+  Methodology}, 69\penalty0 (2):\penalty0 243--268, 2007.
+\newblock \doi{10.1111/j.1467-9868.2007.00587.x}.
+
+\bibitem[Havenith et~al.(2011)Havenith, Fiala, B{\l}azejczyk, Richards,
+  Br{\"o}de, Holm{\'e}r, Rintamaki, Benshabat, and
+  Jendritzky]{Havenith2011utci}
+George Havenith, Dusan Fiala, Krzysztof B{\l}azejczyk, Mark Richards, Peter
+  Br{\"o}de, Ingvar Holm{\'e}r, Hannu Rintamaki, Yael Benshabat, and Gerd
+  Jendritzky.
+\newblock The {UTCI}-clothing model.
+\newblock \emph{International Journal of Biometeorology}, 56\penalty0
+  (3):\penalty0 461--470, 2011.
+\newblock \doi{10.1007/s00484-011-0451-4}.
+
+\bibitem[Holm{\'e}r(2009)]{Holmer2009evaluation}
+Ingvar Holm{\'e}r.
+\newblock Evaluation of cold workplaces: An overview of standards for
+  assessment of cold stress.
+\newblock \emph{Industrial Health}, 47\penalty0 (3):\penalty0 228--234, 2009.
+\newblock \doi{10.2486/indhealth.47.228}.
+
+\bibitem[Jennings et~al.(2018)Jennings, Winchell, Livneh, and
+  Molotch]{Jennings2018spatial}
+Keith~S. Jennings, Taylor~S. Winchell, Ben Livneh, and Noah~P. Molotch.
+\newblock Spatial variation of the rain--snow temperature threshold across the
+  {Northern} {Hemisphere}.
+\newblock \emph{Nature Communications}, 9\penalty0 (1):\penalty0 1148, 2018.
+\newblock \doi{10.1038/s41467-018-03629-7}.
+
+\bibitem[Liu and Pierce(1994)]{Liu1994note}
+Qing Liu and Donald~A. Pierce.
+\newblock A note on {Gauss--Hermite} quadrature.
+\newblock \emph{Biometrika}, 81\penalty0 (3):\penalty0 624--629, 1994.
+\newblock \doi{10.1093/biomet/81.3.624}.
+
+\bibitem[Lorenc(1986)]{Lorenc1986analysis}
+A.~C. Lorenc.
+\newblock Analysis methods for numerical weather prediction.
+\newblock \emph{Quarterly Journal of the Royal Meteorological Society},
+  112\penalty0 (474):\penalty0 1177--1194, 1986.
+\newblock \doi{10.1002/qj.49711247414}.
+
+\bibitem[McCullagh(1980)]{McCullagh1980regression}
+Peter McCullagh.
+\newblock Regression models for ordinal data.
+\newblock \emph{Journal of the Royal Statistical Society Series B: Statistical
+  Methodology}, 42\penalty0 (2):\penalty0 109--127, 1980.
+\newblock \doi{10.1111/j.2517-6161.1980.tb01109.x}.
+
+\bibitem[M{\"u}ller et~al.(2017)M{\"u}ller, Homleid, Ivarsson, K{\o}ltzow,
+  Lindskog, Midtb{\o}, Andrae, Aspelien, Berggren, Bj{\o}rge, Dahlgren,
+  Kristiansen, Randriamampianina, Ridal, and Vignes]{Muller2017arome}
+Malte M{\"u}ller, Mariken Homleid, Karl-Ivar Ivarsson, Morten A.~{\O}.
+  K{\o}ltzow, Magnus Lindskog, Knut~Helge Midtb{\o}, Ulf Andrae, Trygve
+  Aspelien, Lars Berggren, Dag Bj{\o}rge, Per Dahlgren, J{\o}rn Kristiansen,
+  Roger Randriamampianina, Martin Ridal, and Ole Vignes.
+\newblock {AROME-MetCoOp}: A {Nordic} convective-scale operational weather
+  prediction model.
+\newblock \emph{Weather and Forecasting}, 32\penalty0 (2):\penalty0 609--627,
+  2017.
+\newblock \doi{10.1175/waf-d-16-0099.1}.
+
+\bibitem[Nipen et~al.(2020)Nipen, Seierstad, Lussana, Kristiansen, and
+  Hov]{Nipen2020adopting}
+Thomas~N. Nipen, Ivar~A. Seierstad, Cristian Lussana, J{\o}rn Kristiansen, and
+  {\O}ystein Hov.
+\newblock Adopting citizen observations in operational weather prediction.
+\newblock \emph{Bulletin of the American Meteorological Society}, 101\penalty0
+  (1):\penalty0 E43--E57, 2020.
+\newblock \doi{10.1175/bams-d-18-0237.1}.
+
+\bibitem[Osczevski and Bluestein(2005)]{Osczevski2005new}
+Randall Osczevski and Maurice Bluestein.
+\newblock The new wind chill equivalent temperature chart.
+\newblock \emph{Bulletin of the American Meteorological Society}, 86\penalty0
+  (10):\penalty0 1453--1458, 2005.
+\newblock \doi{10.1175/bams-86-10-1453}.
+
+\bibitem[Raftery et~al.(2005)Raftery, Gneiting, Balabdaoui, and
+  Polakowski]{Raftery2005using}
+Adrian~E. Raftery, Tilmann Gneiting, Fadoua Balabdaoui, and Michael Polakowski.
+\newblock Using {Bayesian} model averaging to calibrate forecast ensembles.
+\newblock \emph{Monthly Weather Review}, 133\penalty0 (5):\penalty0 1155--1174,
+  2005.
+\newblock \doi{10.1175/mwr2906.1}.
+
+\bibitem[Richardson(2000)]{Richardson2000skill}
+D.~S. Richardson.
+\newblock Skill and relative economic value of the {ECMWF} ensemble prediction
+  system.
+\newblock \emph{Quarterly Journal of the Royal Meteorological Society},
+  126\penalty0 (563):\penalty0 649--667, 2000.
+\newblock \doi{10.1002/qj.49712656313}.
+
+\bibitem[Smith(2019)]{Smith2019pediatric}
+Caroline~J. Smith.
+\newblock Pediatric thermoregulation: Considerations in the face of global
+  climate change.
+\newblock \emph{Nutrients}, 11\penalty0 (9):\penalty0 2010, 2019.
+\newblock \doi{10.3390/nu11092010}.
+
+\bibitem[Stull(2011)]{Stull2011wet}
+Roland Stull.
+\newblock Wet-bulb temperature from relative humidity and air temperature.
+\newblock \emph{Journal of Applied Meteorology and Climatology}, 50\penalty0
+  (11):\penalty0 2267--2269, 2011.
+\newblock \doi{10.1175/jamc-d-11-0143.1}.
+
+\bibitem[West and Harrison(1997)]{West1997bayesian}
+Mike West and Jeff Harrison.
+\newblock \emph{Bayesian Forecasting and Dynamic Models}.
+\newblock Springer Series in Statistics. Springer, 2nd edition, 1997.
+\newblock \doi{10.1007/b98971}.
+
+\end{thebibliography}

@@ -1,0 +1,583 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[authoryear,round]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,shapes.geometric,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{fillbetween,groupplots}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+% ---------- notation ----------
+\newcommand{\N}{\mathcal{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\logit}{\operatorname{logit}}
+\newcommand{\IG}{\operatorname{Inv\text{-}Gamma}}
+\newcommand{\Bern}{\operatorname{Bernoulli}}
+\newcommand{\data}{\mathcal{D}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newtheorem{proposition}{Proposition}
+\emergencystretch=1.5em
+
+% ---------- colours (from the app) ----------
+\definecolor{ice}{HTML}{5873A8}
+\definecolor{teal}{HTML}{3F8A84}
+\definecolor{rain}{HTML}{8EC5D6}
+\definecolor{shell}{HTML}{A3ACB8}
+\definecolor{leaf}{HTML}{8DB07A}
+\definecolor{sun}{HTML}{D9A15B}
+\definecolor{amber}{HTML}{D08A3C}
+
+% ---------- pgfplots helpers ----------
+% select={column}{value}: keep only rows where column == value (chainable).
+\pgfplotsset{
+  select/.style 2 args={x filter/.append code={%
+    \edef\selA{\thisrow{#1}}\edef\selB{#2}%
+    \ifx\selA\selB\else\def\pgfmathresult{nan}\fi}},
+  every axis/.append style={font=\small, tick label style={font=\footnotesize}, label style={font=\small},
+    legend style={font=\footnotesize, draw=none, fill=none}, axis line style={black!60}, tick style={black!60}},
+}
+
+\title{\textbf{Bylta: Bayesian decision support for dressing preschool children around 0\,\textdegree C}}
+\author{Christoffer Mattsson Langseth\\[2pt]\small\texttt{hej@bylta.app} \quad \small\url{https://bylta.app}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Every winter morning, parents of preschool children in the Nordic countries make the same small, consequential decision: lined rain gear or a winter overall? The difficulty concentrates around 0\,\textdegree C, where precipitation can fall as rain, sleet or wet snow, the ground can be frozen in the morning and slushy by the afternoon, and children differ in how warm or cold they run. We describe \emph{Bylta}, an iOS application that recommends a complete outfit for each child and the outdoor hours that matter, and we focus on its statistical core. Every quantity the system learns is represented as a posterior distribution: each child's thermal offset, through a hierarchical model that lets siblings share strength; the comfort range of each garment, learned from ordinal feedback given while it was worn; a per-child Bayesian logistic calibration of the probability of getting wet; and the error variance of each weather forecast source, through a conjugate Normal--Inverse-Gamma model that drives an inverse-variance blend. Feedback comes from parents, preschool teachers and the children themselves, each with their own noise level. Recommendations are Bayes actions, minimising expected discomfort under the posterior predictive distribution of the day's effective temperature and wetness, and the confidence shown to the user is the posterior probability that the recommended outfit is optimal. All posteriors are computed exactly on grids or in closed form, on the phone. A simulation study run against the production engine shows that the child-offset posterior concentrates on the truth with approximately nominal coverage, that the hierarchy roughly halves the error for a new sibling when siblings are alike without hurting when they are not, that the blend recovers the optimal inverse-variance weights, and that cumulative regret against an oracle stays bounded where an unpersonalised rule's grows linearly. We also report where the model falls short: coverage degrades under misspecified feedback, and the learned garment limits are attenuated.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+% =====================================================================
+
+Swedish preschool children spend a large part of every day outdoors, typically in two blocks: mid-morning and mid-afternoon. Dressing them for those hours is a daily decision with asymmetric consequences. A winter overall worn in wet snow is soaked by ten o'clock and stays wet for the rest of the day; lined rain trousers and a rain jacket worn at $-6$\,\textdegree C with wind leave a child cold. Weather applications report temperatures and precipitation symbols but leave the translation into clothing to the parent, who must also account for the state of the ground (a frozen yard turning into slush after lunch), wind at child height, and the fact that some children run cold and others warm.
+
+The hard cases are concentrated in a narrow band around 0\,\textdegree C. Whether precipitation falls as rain or snow depends on the wet-bulb rather than the dry-bulb temperature, and the 50\,\% rain--snow threshold varies by more than two degrees between locations \citep{Jennings2018spatial}. Wet snow just above freezing soaks clothing almost as effectively as rain. Thaw during the day turns a snow-covered yard into slush. Children differ from adults and from each other in thermoregulation \citep{Smith2019pediatric}, and standard clothing-insulation models \citep{Holmer2009evaluation,Havenith2011utci} are calibrated on adults at steady state, not on four-year-olds digging in a sandpit.
+
+This paper describes the statistical design of Bylta, an iOS application that turns weather forecasts into per-child clothing recommendations, and that learns from short daily feedback (\emph{too cold}, \emph{just right}, \emph{too warm}, \emph{got wet}). Our position is that every part of such a system that learns should be explicitly probabilistic, for three reasons: the evidence is sparse (one ordinal answer per child per day at most), it comes from heterogeneous and noisy reporters, and the decision itself must weigh uncertainty about the child, about the weather and about the ground. The contributions are:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item A \textbf{hierarchical ordinal model} of children's thermal offsets with reporter-specific noise and a family-level effect, computed exactly on a grid (Section~\ref{sec:comfort}).
+\item \textbf{Learned garment limits}: per-garment shifts of the comfort band, identified from feedback given while the garment was worn (Section~\ref{sec:outfit}).
+\item A per-child \textbf{Bayesian logistic recalibration} of the probability of getting wet (Section~\ref{sec:wet}).
+\item A \textbf{conjugate skill model} for weather forecast sources and a predictive-variance-aware blend, plus distance-aware fusion of station observations with a point hindcast (Sections~\ref{sec:skill}--\ref{sec:fusion}).
+\item A \textbf{Bayes decision rule} whose reported confidence is the posterior probability of optimality (Section~\ref{sec:decision}).
+\item A \textbf{simulation study} run against the production engine, including deliberately misspecified settings (Section~\ref{sec:experiments}).
+\end{enumerate}
+Everything runs on the device; no data about children leaves the phone except, optionally, through the user's own iCloud account when a family is shared between parents.
+
+% =====================================================================
+\section{Related work}
+% =====================================================================
+
+\paragraph{Cold stress and clothing.} Required clothing insulation (IREQ, ISO~11079) models the heat balance of a clothed person in the cold \citep{Holmer2009evaluation}, and the UTCI clothing model predicts the insulation people actually choose as a function of temperature \citep{Havenith2011utci}. Both target adults and steady-state activity. Wind chill equivalent temperature \citep{Osczevski2005new} quantifies the convective component that matters most at the windy edge of the comfort range. Children's thermoregulation differs from adults' in surface-to-mass ratio, sweating and behaviour \citep{Smith2019pediatric}; rather than model these physiological differences, we learn a per-child offset from feedback.
+
+\paragraph{Precipitation phase.} Partitioning precipitation into rain and snow by a fixed air-temperature threshold is known to be inadequate; humidity matters and wet-bulb temperature is a better predictor \citep{Jennings2018spatial}. We use the empirical wet-bulb approximation of \citet{Stull2011wet}.
+
+\paragraph{Forecast combination and calibration.} Bayesian model averaging combines predictive distributions from several forecasts with weights reflecting their skill \citep{Raftery2005using}. Probabilistic forecasts should be calibrated and as sharp as possible \citep{Gneiting2007probabilistic}, and evaluated with proper scoring rules \citep{Gneiting2007strictly}. The value of probabilistic forecasts for decisions under a cost--loss structure is classical \citep{Richardson2000skill}. Our blend uses conjugate inverse-variance weights rather than EM-fitted BMA weights, because it must update online from one day's errors on a phone. The forgetting in our source model is a discount in the sense of \citet{West1997bayesian}. Our fusion of distant station observations with a model hindcast at the user's point is a one-point instance of optimal interpolation \citep{Lorenc1986analysis}, the same principle MET Norway uses to blend observations into their gridded nowcasts \citep{Nipen2020adopting}. The forecasts themselves come from convection-permitting Nordic models \citep{Muller2017arome} through SMHI and Yr, and from Open-Meteo.
+
+\paragraph{Ordinal and hierarchical Bayesian models.} Our comfort likelihood is a cumulative (ordered) probit model \citep{McCullagh1980regression}; \citet{Albert1993bayesian} give its classical Bayesian treatment via data augmentation. Partial pooling across children follows the hierarchical normal model and Stein-type shrinkage \citep{Efron1975data,Gelman2013bayesian}; \citet{Gelman2006prior} discusses priors for its variance components. Our wetness model is a Bayesian version of the logistic recalibration of \citet{Cox1958two}. Decisions follow standard Bayesian decision theory \citep{Berger1985statistical}, with expectations over a normal predictive distribution computed by Gauss--Hermite quadrature \citep{Liu1994note}.
+
+% =====================================================================
+\section{Problem setting and physical signals}\label{sec:signals}
+% =====================================================================
+
+For each day $d$ and child $i$ the system chooses outerwear $o\in\mathcal{O}=\{$winter overall, lined rain gear, unlined rain gear, softshell, light jacket, no jacket$\}$, then layers, accessories and a pack list conditional on $o$. Only the outdoor windows matter (by default 09--11 and 14--16 local time); within each window $w$ we use the hourly forecasts.
+
+\paragraph{Wind chill at child height.} The forecast wind is at 10\,m; we scale it by $0.7$ to approximate a child's height and compute the coldest wind-chill temperature $f_w$ in the window with the JAG/TI formula \citep{Osczevski2005new}.
+
+\paragraph{Precipitation phase.} For an hour with temperature $T$ and relative humidity $R$, the wet-bulb temperature $T_w$ follows \citet{Stull2011wet}. The probability that precipitation is liquid pools two pieces of evidence in log-odds, the forecast's own frozen fraction $q$ (when available) and a logistic in $T_w$:
+\begin{equation}
+\logit \Prob(\text{liquid}) = 0.7\,\logit(1-q) + 0.6\,\logit\,\sigma\!\left(\frac{T_w - 0.6}{0.4}\right),
+\end{equation}
+where $\sigma$ is the logistic function. The weights are below one because the two sources are not independent; with only the wet-bulb term, the 50\,\% point sits at $T_w=0.6$\,\textdegree C.
+
+\paragraph{Wetting from above.} With $p_h$ the probability of at least 0.1\,mm in hour $h$ and $\bar r_h$ its mean amount, the conditional intensity $\bar r_h/p_h$ determines how much an hour soaks: $\pi_h = p_h\,[1-e^{-\bar r_h/(0.5 p_h)}]\,[\ell_h + (1-\ell_h)\,s_h]$, where $\ell_h$ is the liquid probability and $s_h=0.6$ for wet snow ($T>-0.5$\,\textdegree C) and $0.1$ for dry snow. Hours within one weather system are correlated, so the window probability uses an effective number of independent hours $n_\text{eff}=1+0.3(n-1)$:
+\begin{equation}
+\Prob(\text{wet from above in } w) = 1 - \prod_h (1-\pi_h)^{n_\text{eff}/n}.
+\end{equation}
+
+\paragraph{Ground state.} The probability that the ground is wet or slushy is a sum of log-likelihood ratios (a naive-Bayes form with hand-set ratios): a base rate, recent rain, melting snow, a thaw crossing, puddles reported by the user, and strong negative evidence when the window stays below freezing. It is mapped to four states (frozen/dry, snow-covered, slushy/wet, muddy) for display. Recent precipitation comes from station observations fused with a model hindcast at the user's point (Section~\ref{sec:fusion}). The ground model is not learned directly, but its output is recalibrated per child (Section~\ref{sec:wet}).
+
+% =====================================================================
+\section{The Bayesian model}\label{sec:model}
+% =====================================================================
+
+\subsection{Overview}
+
+Figure~\ref{fig:dag} shows the generative structure. Four groups of unknowns are learned from data: child offsets $\theta_i$ around a family effect $\delta$; garment shifts $\beta_o$; per-child wetness calibrations $(a_i,b^w_i)$; and forecast-source error variances $\sigma_s^2$. Two kinds of data inform them: daily feedback reports $y$, with the day's exposure (what was worn, how cold it felt), and weather-station observations. The decision node combines all posteriors with the day's forecast. We describe each component, its likelihood, its prior and how the posterior is computed, and then the decision rule.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  latent/.style={circle,draw=black!70,minimum size=10mm,inner sep=0pt,font=\small},
+  obs/.style={latent,fill=black!12},
+  fixed/.style={rectangle,draw=black!50,dashed,rounded corners=2pt,minimum height=7mm,inner sep=3pt,font=\small},
+  dec/.style={rectangle,draw=amber,thick,fill=amber!10,rounded corners=3pt,minimum height=9mm,inner sep=5pt,font=\small},
+  plate/.style={rectangle,draw=black!40,rounded corners=4pt,inner sep=6pt},
+  lab/.style={font=\scriptsize,text=black!60,inner sep=2pt},
+  >={Stealth[length=2.2mm]}]
+  % top row: hyper-level
+  \node[latent] (delta) at (0,0) {$\delta$};
+  % children plate contents
+  \node[latent] (theta) at (0,-1.7) {$\theta_i$};
+  \node[latent] (ab) at (-3.0,-1.7) {$a_i,b^w_i$};
+  \node[obs] (y) at (0,-3.6) {$y_{id}$};
+  \node[fixed] (x) at (-1.55,-4.75) {$f_{id},o_{id}$};
+  \node[obs] (wet) at (-3.0,-3.6) {$w_{id}$};
+  \node[fixed] (pw) at (-4.35,-4.75) {$p_{id}$};
+  % garments
+  \node[latent] (beta) at (2.3,-3.6) {$\beta_o$};
+  % sources
+  \node[latent] (sig) at (5.0,-1.7) {$\sigma^2_s$};
+  \node[obs] (err) at (5.0,-3.6) {$\varepsilon_{st}$};
+  % decision
+  \node[dec] (D) at (3.6,0) {decision $o^\star$, confidence $\pi(o^\star)$};
+  % edges
+  \draw[->] (delta) -- (theta);
+  \draw[->] (theta) -- (y);
+  \draw[->] (x) -- (y);
+  \draw[->] (beta) -- (y);
+  \draw[->] (ab) -- (wet);
+  \draw[->] (pw) -- (wet);
+  \draw[->] (sig) -- (err);
+  \draw[->,amber,thick] (theta) -- (D);
+  \draw[->,amber,thick] (beta) -- (D);
+  \draw[->,amber,thick] (sig) -- (D);
+  \draw[->,amber,thick] (ab) to[bend left=35] (D.west);
+  % plates
+  \node[plate, fit=(y)(x)(wet)(pw)] (pdays) {};
+  \node[lab, anchor=south east] at (pdays.south east) {days $d$};
+  \node[plate, fit=(theta)(ab)(pdays), inner sep=9pt] (pkids) {};
+  \node[lab, anchor=south west] at (pkids.south west) {children $i$};
+  \node[plate, fit=(beta)] (pg) {};
+  \node[lab, anchor=north] at (pg.south) {garments $o$};
+  \node[plate, fit=(sig)(err)] (ps) {};
+  \node[lab, anchor=north] at (ps.south) {sources $s$, hours $t$};
+\end{tikzpicture}
+\caption{Graphical model. Shaded nodes are observed: feedback reports $y_{id}$, wetness outcomes $w_{id}$ and forecast errors $\varepsilon_{st}$ against station measurements. Dashed boxes are known inputs: the day's coldest wind-chill temperature $f_{id}$, the garment worn $o_{id}$ and the predicted wetness $p_{id}$. Orange arrows show what the decision rule (Section~\ref{sec:decision}) consumes.}
+\label{fig:dag}
+\end{figure}
+
+\subsection{Comfort: an ordinal model with reporter noise}\label{sec:comfort}
+
+\paragraph{Effective temperature and comfort bands.} Each garment $o$ has a nominal comfort band $[L_o, U_o]$ in effective temperature, assuming layers are adapted (Table~\ref{tab:bands}). On day $d$, child $i$ wore $o_{id}$ in coldest wind-chill temperature $f_{id}$. With $\theta^0_i$ the parent's own setting (``runs warm/cold'') and $\beta_o$ the garment shift of Section~\ref{sec:outfit}, define the \emph{margin}
+\begin{equation}
+m_{id} = M_{o_{id}}\!\left(f_{id} + \theta^0_i + \beta_{o_{id}}\right),\qquad
+M_o(e) = \begin{cases} e - L_o & e < L_o\\ 0 & L_o\le e\le U_o\\ e-U_o & e>U_o,\end{cases}
+\end{equation}
+the signed distance by which the outfit was too cold (negative) or too warm (positive) for a typical child.
+
+\paragraph{Likelihood.} The child's latent comfort is $u_{id}=m_{id}+\theta_i$, where $\theta_i$ is how much warmer the child runs than the rules assume. A report from source $r\in\{$parent, teacher, child$\}$ is an ordered probit observation \citep{McCullagh1980regression} with cut-points $\pm\tau$ and source-specific noise $s_r$:
+\begin{equation}\label{eq:ordinal}
+\begin{aligned}
+\Prob(y=\text{cold}\mid u) &= \Phi\!\left(\frac{-\tau-u}{s_r}\right), \qquad
+\Prob(y=\text{warm}\mid u) = 1-\Phi\!\left(\frac{\tau-u}{s_r}\right),\\
+\Prob(y=\text{right}\mid u) &= 1-\Prob(y=\text{cold}\mid u)-\Prob(y=\text{warm}\mid u).
+\end{aligned}
+\end{equation}
+Equivalently, $y$ is determined by $\tilde u = u + s_r\epsilon$, $\epsilon\sim\N(0,1)$, falling below $-\tau$, between, or above $\tau$ \citep{Albert1993bayesian}. We fix $\tau=1.5$\,\textdegree C and $s_\text{teacher}=1.2$, $s_\text{parent}=1.5$, $s_\text{child}=2.5$: a teacher sees the whole day, a parent sees pickup, and a four-year-old's ``I'm not cold!'' is informative but noisy. The cut-points and noise scales are not separately identifiable from $\theta$ with sparse data, so we fix them; Section~\ref{sec:e1} tests what happens when they are wrong.
+
+Three properties of \eqref{eq:ordinal} are what we want in practice. (i) \emph{Too cold} and \emph{too warm} move the posterior in opposite directions. (ii) \emph{Just right} is informative too: it concentrates the posterior around values compatible with $|u|<\tau$ without moving its centre. (iii) The margin makes evidence context-dependent: \emph{just right} in an outfit that should have been 4\,\textdegree C too cold ($m=-4$) is strong evidence that the child runs warm.
+
+\paragraph{Tempered likelihood and dependent reports.} Reports about the same day are not independent: a teacher, a parent and the child may all comment on the same cold afternoon. We use a power likelihood \citep[a generalised-Bayes device; cf.][]{Gelman2013bayesian}: report $k$ of day $d$ enters as $\Prob(y_k\mid u)^{\omega_k}$ with source weight $\omega_\text{teacher}=\omega_\text{parent}=1$, $\omega_\text{child}=0.6$, and all weights of a day rescaled so that $\sum_k\omega_k\le1.5$. One day's chorus therefore counts as at most one and a half days of evidence.
+
+\paragraph{Hierarchical prior.} Children in one family share clothes, a preschool yard, a climate and a parent's judgement. We model
+\begin{equation}
+\delta\sim\N(0,\sigma_\delta^2),\qquad \theta_i\mid\delta\sim\N(\delta,\tau_\theta^2),
+\end{equation}
+with $\sigma_\delta=1.0$ and $\tau_\theta=1.12$\,\textdegree C, so that the marginal prior for a child with no data is $\N(0,1.5^2)$, the same as the non-hierarchical prior used for a single child. With independent priors, sparse feedback for a new child would leave it at the population default; with the hierarchy, the family effect learned from older siblings becomes the new child's prior, in the spirit of Stein shrinkage \citep{Efron1975data}.
+
+\paragraph{Exact posterior on a grid.} Let $g_k$ ($k=1,\dots,65$) be a grid on $[-8,8]$ with step $0.25$, used for both $\delta$ and $\theta$. For each child, accumulate the log-likelihood $\ell_i(\theta)=\sum_{d}\sum_k\omega_k\log\Prob(y_{idk}\mid m_{id}+\theta)$. The child's marginal evidence about $\delta$ is
+\begin{equation}
+\lambda_i(\delta) = \log\sum_{k} \exp\big(\ell_i(g_k)\big)\,\N(g_k;\delta,\tau_\theta^2),
+\end{equation}
+and the family posterior is $p(\delta\mid\data)\propto \N(\delta;0,\sigma_\delta^2)\prod_i e^{\lambda_i(\delta)}$. Each child's posterior combines their own likelihood with a \emph{leave-one-out} family prior built from the other children,
+\begin{equation}\label{eq:loo}
+p(\theta_i\mid\data) \propto e^{\ell_i(\theta_i)} \sum_{j} \N(\theta_i; g_j,\tau_\theta^2)\, p(\delta=g_j\mid\data_{-i}),\qquad
+p(\delta\mid\data_{-i}) \propto \N(\delta;0,\sigma_\delta^2)\prod_{i'\neq i}e^{\lambda_{i'}(\delta)},
+\end{equation}
+which is exact (up to the grid): integrating $\delta$ out of $p(\theta_i,\delta\mid\data)$ gives \eqref{eq:loo}, and a child's own data is not counted twice. All sums are evaluated with log-sum-exp. For a family with $n$ children the cost is $O(nG^2)$ per refit with $G=65$, a few milliseconds on a phone.
+
+\begin{proposition}
+For a single child with no other family members, \eqref{eq:loo} reduces to the non-hierarchical model with prior $\theta\sim\N(0,\sigma_\delta^2+\tau_\theta^2)$.
+\end{proposition}
+\begin{proof}
+With no other children, $p(\delta\mid\data_{-i})=\N(\delta;0,\sigma_\delta^2)$, and $\int\N(\theta;\delta,\tau_\theta^2)\N(\delta;0,\sigma_\delta^2)\,d\delta=\N(\theta;0,\sigma_\delta^2+\tau_\theta^2)$.
+\end{proof}
+This is checked numerically in the test suite (up to grid error), and it makes the elementary single-child updater a special case of the family model.
+
+\paragraph{The feedback log is the state.} The posterior is a deterministic function of the feedback log. Instead of mutating stored beliefs, the app refits from the prior whenever the log changes. Deleting a mistaken report therefore undoes it exactly, and reports synchronised from a second parent's phone merge without order effects. The day-by-day history shown to users (before $\to$ after, $\pm$ posterior SD) is obtained by replaying the log.
+
+\subsection{Learned garment limits}\label{sec:outfit}
+
+Garments differ from their nominal bands: one family's lined rain trousers are thin, another's winter overall is unusually warm. Each garment $o$ gets a shift $\beta_o\sim\N(0,1)$ (in \textdegree C; positive means it performs warmer than nominal), entering the margin as above. Only reports given while wearing $o$ are informative about $\beta_o$, and only near the edges of its band, where $M_o$ is not flat.
+
+Jointly, $\beta$ and the $\theta_i$ compete to explain the same reports. Rather than a joint grid over all of them, we use coordinate updates in the style of empirical Bayes: (1) fit the comfort model with $\beta$ at its current posterior mean; (2) for each garment, compute the grid posterior
+\begin{equation}
+p(\beta_o\mid\data,\hat\theta) \propto \N(\beta_o;0,1)\prod_{i}\prod_{d:\,o_{id}=o}\prod_k \Prob\big(y_{idk}\mid M_o(f_{id}+\theta^0_i+\beta_o)+\hat\theta_i\big)^{\omega_k},
+\end{equation}
+with $\hat\theta_i$ the posterior means from step~1; (3) repeat once. The decision rule then evaluates every thermal cost of garment $o$ at $e+\E[\beta_o]$. The approximation ignores uncertainty in $\hat\theta$ when updating $\beta$, which makes the $\beta$ posteriors too narrow and, as Section~\ref{sec:e3} shows, attenuated.
+
+\subsection{Getting wet: Bayesian logistic recalibration}\label{sec:wet}
+
+The weather and ground models produce a probability $p_{id}$ that a child in non-waterproof clothes gets wet. Whether a given child actually does depends on behaviour (puddles, sandpits, sitting in snow) that no forecast can see. We model the outcome $w_{id}$ on days spent in non-waterproof outerwear as
+\begin{equation}
+w_{id}\sim\Bern\!\left(\sigma\big(a_i + b^{w}_i\,\logit p_{id}\big)\right),\qquad a_i\sim\N(0,0.7^2),\quad b^{w}_i\sim\N(1,0.35^2),
+\end{equation}
+a Bayesian form of Cox's logistic recalibration \citep{Cox1958two}. The prior is centred on the identity map (``trust the weather model''): $a_i$ shifts a child's wetness up or down, and $b^w_i$ learns whether the model's confidence is overstated ($b^w<1$) or understated ($b^w>1$). A day counts as $w=1$ if anyone reported \emph{got wet}, and as $w=0$ if feedback was given without it. Without the dry days, a single sandpit disaster would look like a pattern. The weight of the day is that of its most reliable reporter.
+
+The posterior is computed exactly on a $25\times17$ grid ($a\in[-3,3]$ step $0.25$; $b^w\in[0,2]$ step $0.125$, symmetric around the prior mean). The engine applies the plug-in map $p\mapsto\sigma(\bar a+\bar b\,\logit p)$ with posterior means, which equals the identity under the prior. The full posterior predictive $\E[\sigma(a+b\logit p)]$ differs from the identity by a Jensen term even under the prior, so it would systematically pull probabilities towards $0.5$ before any data arrive. Credible bands for display are obtained by sorting the grid's predictive values. Reports of getting wet \emph{inside} rain gear are counted separately and, after two, suggest a leaking seam rather than updating the calibration.
+
+\subsection{Forecast sources: conjugate skill and an inverse-variance blend}\label{sec:skill}
+
+Three sources forecast hourly temperatures at the user's point: SMHI, MET Norway (Yr) and Open-Meteo. For source $s$, the hourly error against station measurements is modelled as $\varepsilon_{st}\sim\N(0,\sigma_s^2)$ with the conjugate prior $\sigma_s^2\sim\IG(\nu_0,\psi_0)$, $\nu_0=3$, $\psi_0=3.4$, so that $\E[\sigma_s^2]=1.7$\,\textdegree C$^2$ (RMSE $\approx1.3$\,\textdegree C) for every source before any evidence.
+
+\paragraph{Update with dependence and forgetting.} After each day, the source's forecast for hours that have since been observed is scored. Hourly errors within a day are strongly autocorrelated; for an AR(1) process with coefficient $\rho$, $n$ hours carry about $n(1-\rho)/(1+\rho)$ independent observations. We count each hour as $\kappa=0.25$ of an observation, the AR(1) value for $\rho=0.6$, and discount older evidence towards the prior with factor $\gamma=0.97$ per update, in the spirit of discount models \citep{West1997bayesian}:
+\begin{equation}
+\nu_s \leftarrow \nu_0 + \gamma(\nu_s-\nu_0) + \tfrac{\kappa n}{2},\qquad
+\psi_s \leftarrow \psi_0 + \gamma(\psi_s-\psi_0) + \tfrac{\kappa}{2}\sum_t \varepsilon_{st}^2 .
+\end{equation}
+
+\paragraph{Blend.} The blended temperature for an hour is the precision-weighted mean
+\begin{equation}
+\bar T=\frac{\sum_s\lambda_s T_s}{\sum_s\lambda_s},\qquad \lambda_s=\E[\sigma_s^{-2}]=\nu_s/\psi_s,
+\end{equation}
+with $\lambda_s$ the posterior mean precision. Probabilities (precipitation, frozen fraction) are combined by a linear opinion pool with the same weights. The predictive variance passed to the decision rule combines within-source spread $v_s$ (from Yr's 10th and 90th percentiles, $v_s^{1/2}=(P_{90}-P_{10})/2.563$), between-source disagreement, and the blend's own expected error:
+\begin{equation}\label{eq:spread}
+\sigma^2_{\text{fc}} = \frac{\sum_s \lambda_s\big(v_s+(T_s-\bar T)^2\big)}{\sum_s\lambda_s} + \frac{1}{\sum_s\lambda_s}.
+\end{equation}
+Compared with BMA \citep{Raftery2005using}, which estimates weights as posterior model probabilities by EM over a training window, the conjugate update is online and closed-form, and its weights converge to the inverse-variance optimum when errors are independent (Section~\ref{sec:e5}). Credible intervals for each source's RMSE use the Wilson--Hilferty approximation to the $\chi^2_{2\nu}$ quantiles of $2\psi/\sigma^2$.
+
+\subsection{The last 24 hours at the user's point}\label{sec:fusion}
+
+The ground model needs recent precipitation and temperature at the preschool, but the nearest stations can be 15--20\,km away. We fuse each station's hourly value $z^\text{st}$ with a model hindcast $z^\text{m}$ at the exact point as two noisy measurements of the truth, with error variances
+\begin{equation}
+V^\text{st}(d) = V_0 + (d/L)^2,\qquad V^\text{m}=\text{const},
+\end{equation}
+where $d$ is the station's distance and $L$ a decorrelation length: $L=20$\,km for temperature and $L=6$\,km for precipitation, whose showers decorrelate within a few kilometres. The fused value is the precision-weighted mean, the posterior mean under a flat prior and Gaussian errors, which is optimal interpolation with one observation \citep{Lorenc1986analysis}. With $V_0=0.1$ and $V^\text{m}=1$, a station 15\,km away carries 60\,\% of the temperature and one 18\,km away 10\,\% of the precipitation. Forecast skill (Section~\ref{sec:skill}) is still scored against station measurements only, so the model is never graded against itself.
+
+\subsection{The decision rule}\label{sec:decision}
+
+\paragraph{Loss.} For outerwear $o$, an effective temperature $e$ (wind chill plus the child's total offset) and whether the day turns out wet, the discomfort of one outdoor window is
+\begin{equation}
+\begin{aligned}
+C(o,e,\text{wet}) = {}&\underbrace{c^\text{cool}_o\,[L_o-e]_+ + c^\text{warm}_o\,[e-U_o]_+}_{\text{thermal}} + \underbrace{c^\text{sweat}_o\,[e-4]_+}_{\text{rain gear only}}\\
+&+ \mathbb{1}[\text{wet}]\,\eta_o\,h(e)\,\big(5\,\pi^{\text{above}} + 4\,\pi^{\text{ground}}\big),
+\end{aligned}
+\end{equation}
+where $[x]_+=\max(x,0)$; the lined rain gear's cool cost has two slopes (0.6 per \textdegree C down to $-5$\,\textdegree C, then 1.5); $\eta_o$ is the fraction of a soaking that gets through ($1$ for the overall, $0.45$ for softshell, $0$ for rain gear); $h(e)=\min\{1,\max\{0.25,(22-e)/12\}\}$ makes getting wet matter less when it is warm; and the $\pi$ terms are the window's share of the day's wetting from above and from the ground. The losses are hand-set utilities, not learned (Table~\ref{tab:bands}).
+
+\paragraph{Predictive distribution.} The effective temperature of window $w$ for child $i$ is $e_w = f_w + \theta^0_i + \theta_i + \xi$, with $\theta_i$ from its posterior and forecast error $\xi\sim\N(0,\sigma^2_\text{fc})$, $\sigma_\text{fc}=\max(1, \text{\eqref{eq:spread}})$. We approximate $\theta_i+\xi$ by a normal with the posterior mean and the summed variance (the posterior is close to normal after a few reports and the decision is insensitive to its tails), and integrate with 5-point Gauss--Hermite quadrature \citep{Liu1994note}. Crossing the five nodes with a wet or dry day, weighted by the calibrated day-level wetness probability, gives ten scenarios $\{(\vartheta_j, \text{wet}_j, \varpi_j)\}$.
+
+\paragraph{Bayes action and probability of optimality.} The recommendation minimises posterior expected loss \citep{Berger1985statistical},
+\begin{equation}
+o^\star = \argmin_{o\in\mathcal{O}} \sum_j \varpi_j \sum_w C\big(o, f_w+\vartheta_j, \text{wet}_j\big),
+\end{equation}
+and the confidence shown to the user is the posterior probability that $o^\star$ is optimal, $\pi(o^\star)=\sum_j\varpi_j\,\mathbb{1}\big[o^\star=\argmin_o\sum_w C(o,\cdot)\big]$. The distribution $\pi(\cdot)$ over garments is shown in full under ``Why?''. The Bayes action need not be the mode of $\pi$: when losses are asymmetric, a garment that is best in fewer scenarios but never disastrous can have lower expected loss (Section~\ref{sec:e6}). When $\pi(o^\star)$ is low, or the second-best garment of the other kind (waterproof versus not) carries at least 25\,\% of the probability, the other set goes in the bag. If one garment is optimal in the morning and another after lunch, and the expected gain from changing exceeds one loss unit, a lunchtime change is suggested.
+
+\paragraph{Domain rules as constraints.} Two rules from practice override the optimisation: rain, sleet or a slushy ground below 16\,\textdegree C means rain gear, and $\le-2$\,\textdegree C with a dry, frozen ground and only snow or nothing falling means the overall. Between them, the Bayes action decides and the other set always goes in the bag. These rules encode costs that are hard to express as a loss (a soaked overall stays wet all day), and they keep the system's behaviour legible to parents and teachers.
+
+\begin{table}[t]
+\centering\small
+\caption{Nominal comfort bands and loss slopes (\textdegree C of effective temperature; losses per \textdegree C per window). Bands are prior means: the learned shift $\beta_o$ moves each band.}
+\label{tab:bands}
+\begin{tabular}{lccccc}
+\toprule
+Garment & $L_o$ & $U_o$ & cool slope & warm slope & wet exposure $\eta_o$ \\
+\midrule
+Winter overall & $-\infty$ & 1 & -- & 0.6 & 1 \\
+Lined rain gear & 0 & 10 & 0.6 / 1.5 (below $-5$) & 0.4 (+0.12 sweat) & 0 \\
+Rain gear & 6 & 18 & 0.8 & 0.4 (+0.08 sweat) & 0 \\
+Softshell & 5 & 15 & 0.7 & 0.4 & 0.45 \\
+Light jacket & 12 & 21 & 0.7 & 0.4 & 0.9 \\
+No jacket & 18 & -- & 0.7 & -- & 0.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What is not Bayesian}
+
+For transparency: the precipitation-phase and ground models (Section~\ref{sec:signals}) are log-odds models with hand-set coefficients; the loss function and comfort bands are elicited, not learned (the bands' \emph{shifts} are learned); the ordinal cut-points and reporter noise are fixed; and the decision approximates the child posterior by a normal. Each is a candidate for future learning once field data exist.
+
+% =====================================================================
+\section{Simulation study}\label{sec:experiments}
+% =====================================================================
+
+All experiments run the production engine (the same Swift package as the app) through a separate simulation target, with a fixed-seed generator; every figure in this section is drawn directly from its output files. Unless stated otherwise, feedback is generated from the model's own likelihood \eqref{eq:ordinal}, so these are \emph{well-specified} experiments that test inference and decisions, not the realism of the model; Section~\ref{sec:e1} adds a misspecified variant. Synthetic days have a flat temperature drawn uniformly over the stated range, light wind, and optional precipitation.
+
+\subsection{Decision posterior across temperatures}\label{sec:e6}
+
+Figure~\ref{fig:decision} shows $\pi(o)$, the posterior probability of optimality, for a child with no feedback across temperatures on a dry day and on a wet day (80\,\% chance of precipitation, 1\,mm/h, phase by temperature). On dry days the overall dominates below $-2$\,\textdegree C, the lined rain gear takes over around $+2$\,\textdegree C, and the softshell, light jacket and no jacket follow as it gets warmer, with confidence dipping at every transition. On wet days rain gear wins from just below freezing upwards, while at $-2$\,\textdegree C (snow) the overall keeps 82\,\%. At $+1$\,\textdegree C on a dry day the overall is optimal in 63\,\% of scenarios, yet the Bayes action is the lined rain gear: in the remaining scenarios the overall is too warm by more than the lined gear is ever too cool. This is exactly the asymmetric-loss case where the Bayes action differs from the mode of $\pi$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=0.9cm},
+  width=0.49\textwidth, height=5.2cm, xmin=-10, xmax=22, ymin=0, ymax=1,
+  xlabel={Temperature (\textdegree C)}, stack plots=y, area style, enlargelimits=false,
+  legend columns=6, legend style={at={(-0.06,-0.3)}, anchor=north, /tikz/every even column/.append style={column sep=4pt}}]
+\nextgroupplot[title={Dry day}, ylabel={$\pi(o)$: P(best choice)}]
+\addplot[fill=ice, draw=none, select={wet}{0}] table[col sep=comma, x=T, y=winterOverall]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=teal, draw=none, select={wet}{0}] table[col sep=comma, x=T, y=linedRainGear]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=rain, draw=none, select={wet}{0}] table[col sep=comma, x=T, y=rainGear]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=shell, draw=none, select={wet}{0}] table[col sep=comma, x=T, y=softshell]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=leaf, draw=none, select={wet}{0}] table[col sep=comma, x=T, y=lightJacket]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=sun, draw=none, select={wet}{0}] table[col sep=comma, x=T, y=noJacket]{data/e6_decision_map.csv} \closedcycle;
+\nextgroupplot[title={Wet day (80\,\% precipitation)}, yticklabels={}]
+\addplot[fill=ice, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=winterOverall]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=teal, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=linedRainGear]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=rain, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=rainGear]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=shell, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=softshell]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=leaf, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=lightJacket]{data/e6_decision_map.csv} \closedcycle;
+\addplot[fill=sun, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=noJacket]{data/e6_decision_map.csv} \closedcycle;
+\legend{Winter overall, Lined rain gear, Rain gear, Softshell, Light jacket, No jacket}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Posterior probability that each garment is the optimal choice, for a child without feedback, as a function of temperature. Transitions are gradual because the child's offset and the forecast are uncertain; the confidence shown in the app is the height of the chosen garment's band.}
+\label{fig:decision}
+\end{figure}
+
+\subsection{Learning a child's offset}\label{sec:e1}
+
+A child with true offset $\theta^\ast\in\{-2,0,+2\}$\,\textdegree C is simulated for 40 days in closed loop: each day the engine recommends an outfit using the current posterior, the parent reports with probability $0.85$, and the posterior is updated. Temperatures are uniform on $[-8,6]$\,\textdegree C. Figure~\ref{fig:e1} (200 replicates per setting) shows the posterior concentrating: for $\theta^\ast=-2$ the mean absolute error falls from 2.0 to 0.68 after 5 days, 0.37 after 20 and 0.26 after 40, while the posterior SD tracks the error. The central 80\,\% credible interval covers the truth in 85--93\,\% of replicates throughout, slightly conservative, which is the desirable direction for a decision that pays for overconfidence with a cold child.
+
+\paragraph{Misspecification.} In the misspecified variant, feedback is generated with logistic instead of normal noise and narrower true cut-points ($\tau=1.0$ instead of the model's 1.5). The error plateaus at about 0.43\,\textdegree C and coverage falls to 67\,\% by day 40: the posterior becomes confidently, if only mildly, wrong. Learning the cut-points per family, or tempering further, are natural remedies.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.15cm}, width=0.35\textwidth, height=4.6cm]
+\nextgroupplot[title={Posterior, $\theta^\ast=-2$}, xlabel={$\theta$ (\textdegree C)}, ylabel={density}, xmin=-6, xmax=4, ymin=0, ymax=1.7,
+  legend style={at={(0.98,0.98)}, anchor=north east}]
+\addplot[black!45, dashed, thick, select={day}{0}] table[col sep=comma, x=x, y=density]{data/e1_density.csv};
+\addplot[teal!45, thick, select={day}{3}] table[col sep=comma, x=x, y=density]{data/e1_density.csv};
+\addplot[teal!75, thick, select={day}{10}] table[col sep=comma, x=x, y=density]{data/e1_density.csv};
+\addplot[teal!100!black, very thick, select={day}{30}] table[col sep=comma, x=x, y=density]{data/e1_density.csv};
+\draw[amber, thick] (axis cs:-2,0) -- (axis cs:-2,1.7);
+\legend{prior, day 3, day 10, day 30}
+\nextgroupplot[title={Error and posterior SD}, xlabel={day}, ylabel={\textdegree C}, xmin=0, xmax=40, ymin=0, ymax=2.1,
+  legend style={at={(0.98,0.98)}, anchor=north east}]
+\addplot[teal, thick, select={theta}{-2}, select={misspec}{0}] table[col sep=comma, x=day, y=abserr]{data/e1_learning.csv};
+\addplot[ice, thick, select={theta}{0}] table[col sep=comma, x=day, y=abserr]{data/e1_learning.csv};
+\addplot[sun, thick, select={theta}{2}] table[col sep=comma, x=day, y=abserr]{data/e1_learning.csv};
+\addplot[teal, dashed, select={theta}{-2}, select={misspec}{0}] table[col sep=comma, x=day, y=sd]{data/e1_learning.csv};
+\addplot[red!70!black, thick, densely dotted, select={theta}{-2}, select={misspec}{1}] table[col sep=comma, x=day, y=abserr]{data/e1_learning.csv};
+\legend{$\theta^\ast{=}-2$, $\theta^\ast{=}0$, $\theta^\ast{=}+2$, SD ($-2$), misspecified}
+\nextgroupplot[title={80\,\% interval coverage}, xlabel={day}, xmin=0, xmax=40, ymin=0.5, ymax=1.02]
+\addplot[teal, thick, select={theta}{-2}, select={misspec}{0}] table[col sep=comma, x=day, y=cover80]{data/e1_learning.csv};
+\addplot[ice, thick, select={theta}{0}] table[col sep=comma, x=day, y=cover80]{data/e1_learning.csv};
+\addplot[sun, thick, select={theta}{2}] table[col sep=comma, x=day, y=cover80]{data/e1_learning.csv};
+\addplot[red!70!black, thick, densely dotted, select={theta}{-2}, select={misspec}{1}] table[col sep=comma, x=day, y=cover80]{data/e1_learning.csv};
+\addplot[black!40, dashed, domain=0:40] {0.8};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Learning one child's thermal offset in closed loop (200 replicates). Left: one trajectory's posterior for $\theta^\ast=-2$ (orange line). Middle: mean absolute error of the posterior mean for three true offsets, the posterior SD (dashed), and the misspecified variant (dotted). Right: frequency with which the 80\,\% credible interval contains the truth.}
+\label{fig:e1}
+\end{figure}
+
+\subsection{Siblings share strength}\label{sec:e2}
+
+Families are simulated with $\delta\sim\N(0,1)$ and three children $\theta_i=\delta+\epsilon_i$, $\epsilon_i\sim\N(0,s^2)$, for similar ($s=0.5$) and dissimilar ($s=1.5$) siblings. Two older siblings have 30 days of feedback each; the youngest has $k$ days. Figure~\ref{fig:e2} compares the RMSE of the youngest child's posterior mean under the hierarchical model and under independent single-child models (300 families). With similar siblings, the hierarchy cuts the new child's error from 1.12 to 0.70\,\textdegree C at $k=0$ (37\,\%) and keeps an advantage for about ten days. With dissimilar siblings, the family effect is uninformative and the two models are indistinguishable: partial pooling is cheap insurance.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.3cm}, width=0.45\textwidth, height=4.6cm,
+  xlabel={days of feedback for the new sibling}, xmin=0, xmax=15, ymin=0, ymax=1.8]
+\nextgroupplot[title={Similar siblings ($s=0.5$)}, ylabel={RMSE of $\hat\theta$ (\textdegree C)}, legend style={at={(0.98,0.98)}, anchor=north east}]
+\addplot[teal, very thick, mark=*, mark size=1.2pt, select={spread}{0.5}] table[col sep=comma, x=k, y=rmse_hier]{data/e2_hierarchy.csv};
+\addplot[ice, thick, mark=o, mark size=1.2pt, select={spread}{0.5}] table[col sep=comma, x=k, y=rmse_indep]{data/e2_hierarchy.csv};
+\addplot[black!40, dashed, select={spread}{0.5}] table[col sep=comma, x=k, y=rmse_zero]{data/e2_hierarchy.csv};
+\legend{hierarchical, independent, prior mean}
+\nextgroupplot[title={Dissimilar siblings ($s=1.5$)}]
+\addplot[teal, very thick, mark=*, mark size=1.2pt, select={spread}{1.5}] table[col sep=comma, x=k, y=rmse_hier]{data/e2_hierarchy.csv};
+\addplot[ice, thick, mark=o, mark size=1.2pt, select={spread}{1.5}] table[col sep=comma, x=k, y=rmse_indep]{data/e2_hierarchy.csv};
+\addplot[black!40, dashed, select={spread}{1.5}] table[col sep=comma, x=k, y=rmse_zero]{data/e2_hierarchy.csv};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Error of a new sibling's estimated offset when two older siblings have 30 days of feedback each (300 simulated families). The hierarchy helps most when siblings are alike and costs nothing when they are not.}
+\label{fig:e2}
+\end{figure}
+
+\subsection{Learning a garment's limit}\label{sec:e3}
+
+Two children ($\theta^\ast=0.3,-0.4$) alternate between lined rain gear at $[-3,4]$\,\textdegree C and the overall at $[-8,-1]$\,\textdegree C for 40 days. The lined rain gear's true shift is $\beta^\ast=-2$ (it is two degrees colder than nominal); the overall's is $0$. Figure~\ref{fig:e3} (left) shows the posterior for $\beta_\text{lined}$ moving from the prior to about $-1.2$ to $-1.4$ within 20 days, while the overall's stays at zero, as it should, since nothing informs it. The posterior is \emph{attenuated}: by day 40 its 80\,\% interval ($[-1.75,-0.75]$) excludes the truth. Two effects contribute: inside the band the margin is flat, so many reports carry no information about $\beta$; and the plug-in $\hat\theta_i$ absorbs part of the signal that belongs to $\beta$. A joint grid over $(\theta,\beta)$, or Gibbs sampling over the latent comfort as in \citet{Albert1993bayesian}, would remove the second effect.
+
+What the learned shift does to decisions is subtler than ``choose the overall more often'' (Figure~\ref{fig:e3}, right, on a showery day). On the cold side the boundary with the overall barely moves, because on wet days the overall's wetness cost dominates there anyway. On the warm side, learning that the lined gear is colder than assumed also means it is \emph{less sweaty} than assumed, so it remains the best choice up to about $+6$\,\textdegree C instead of handing over to unlined rain gear at $+4$\,\textdegree C. The shift moves the garment's whole comfort band, not only its lower limit.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.45\textwidth, height=4.8cm]
+\nextgroupplot[title={Posterior of the garment shift}, xlabel={day}, ylabel={$\beta$ (\textdegree C)}, xmin=0, xmax=41, ymin=-2.6, ymax=2.6,
+  legend style={at={(0.98,0.98)}, anchor=north east, fill=white, fill opacity=0.85, text opacity=1, legend columns=1}]
+\addplot[name path=lu, draw=none, forget plot] table[col sep=comma, x=day, y=lined_q90]{data/e3_outfit_shift.csv};
+\addplot[name path=ll, draw=none, forget plot] table[col sep=comma, x=day, y=lined_q10]{data/e3_outfit_shift.csv};
+\addplot[teal!25, forget plot] fill between[of=lu and ll];
+\addplot[teal, very thick, mark=*, mark size=1.3pt] table[col sep=comma, x=day, y=lined_mean]{data/e3_outfit_shift.csv};
+\addplot[ice, thick, mark=o, mark size=1.3pt] table[col sep=comma, x=day, y=overall_mean]{data/e3_outfit_shift.csv};
+\addplot[amber, dashed, thick, domain=0:41] {-2};
+\legend{lined rain gear, winter overall, true $\beta_\text{lined}$}
+\nextgroupplot[title={Decision on a showery day}, xlabel={Temperature (\textdegree C)}, ylabel={$\pi(\text{lined rain gear})$}, xmin=-6, xmax=6, ymin=0, ymax=1.02,
+  legend style={at={(0.02,0.98)}, anchor=north west}]
+\addplot[black!45, thick, dashed] table[col sep=comma, x=T, y=lined_before]{data/e3_decision_shift.csv};
+\addplot[teal, very thick] table[col sep=comma, x=T, y=lined_after]{data/e3_decision_shift.csv};
+\legend{nominal band, after learning}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Left: posterior mean and 80\,\% interval of the lined rain gear's shift (true value $-2$, dashed) and of the overall's (true value 0). Right: probability that lined rain gear is optimal on a showery day, before and after learning.}
+\label{fig:e3}
+\end{figure}
+
+\subsection{Calibrating wetness}\label{sec:e4}
+
+Two children are simulated with true calibrations $(a,b^w)=(1,1)$ (a puddle-seeker who gets wet far more often than the weather predicts) and $(-1.2, 0.8)$ (a child who stays dry). Predicted probabilities are uniform on $[0.03,0.8]$. Figure~\ref{fig:e4} shows the posterior calibration curve with 80\,\% bands after 10 and 90 days for one trajectory, and the mean absolute calibration error over 100 trajectories, which falls from 0.16 and 0.21 under the identity prior to 0.06--0.07 after 30 days and 0.04--0.05 after 90.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=1.1cm}, width=0.35\textwidth, height=4.6cm, ymin=0, ymax=1]
+\nextgroupplot[title={Puddle-seeker}, xlabel={predicted $p$}, ylabel={P(gets wet)}, xmin=0, xmax=1]
+\addplot[name path=u1, draw=none, forget plot, select={truth}{1}, select={n}{90}] table[col sep=comma, x=p, y=hi]{data/e4_calibration_curves.csv};
+\addplot[name path=l1, draw=none, forget plot, select={truth}{1}, select={n}{90}] table[col sep=comma, x=p, y=lo]{data/e4_calibration_curves.csv};
+\addplot[teal!25, forget plot] fill between[of=u1 and l1];
+\addplot[teal!55, thick, select={truth}{1}, select={n}{10}] table[col sep=comma, x=p, y=cal]{data/e4_calibration_curves.csv};
+\addplot[teal!100!black, very thick, select={truth}{1}, select={n}{90}] table[col sep=comma, x=p, y=cal]{data/e4_calibration_curves.csv};
+\addplot[amber, thick, dashed, select={truth}{1}, select={n}{90}] table[col sep=comma, x=p, y=true]{data/e4_calibration_curves.csv};
+\addplot[black!35, densely dotted, domain=0:1] {x};
+\nextgroupplot[title={Stays dry}, xlabel={predicted $p$}, xmin=0, xmax=1, yticklabels={}, legend style={at={(0.98,0.02)}, anchor=south east, fill=white, fill opacity=0.9, text opacity=1}]
+\addplot[name path=u2, draw=none, forget plot, select={truth}{2}, select={n}{90}] table[col sep=comma, x=p, y=hi]{data/e4_calibration_curves.csv};
+\addplot[name path=l2, draw=none, forget plot, select={truth}{2}, select={n}{90}] table[col sep=comma, x=p, y=lo]{data/e4_calibration_curves.csv};
+\addplot[teal!25, forget plot] fill between[of=u2 and l2];
+\addplot[teal!55, thick, select={truth}{2}, select={n}{10}] table[col sep=comma, x=p, y=cal]{data/e4_calibration_curves.csv};
+\addplot[teal!100!black, very thick, select={truth}{2}, select={n}{90}] table[col sep=comma, x=p, y=cal]{data/e4_calibration_curves.csv};
+\addplot[amber, thick, dashed, select={truth}{2}, select={n}{90}] table[col sep=comma, x=p, y=true]{data/e4_calibration_curves.csv};
+\addplot[black!35, densely dotted, domain=0:1] {x};
+\legend{10 days, 90 days (80\,\% band), truth, identity}
+\nextgroupplot[title={Calibration error}, xlabel={days}, ylabel={mean $|$error$|$}, xmin=0, xmax=90, ymax=0.25, legend style={at={(0.98,0.98)}, anchor=north east}]
+\addplot[teal, very thick, select={truth}{1}] table[col sep=comma, x=n, y=mace]{data/e4_calibration_error.csv};
+\addplot[ice, very thick, select={truth}{2}] table[col sep=comma, x=n, y=mace]{data/e4_calibration_error.csv};
+\legend{puddle-seeker, stays dry}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Bayesian logistic recalibration of the probability of getting wet. Left and middle: posterior-mean curve after 10 and 90 days (with 80\,\% band at 90) against the truth; the dotted diagonal is the prior's identity map. Right: mean absolute calibration error across predicted probabilities, averaged over 100 trajectories.}
+\label{fig:e4}
+\end{figure}
+
+\subsection{Forecast source skill}\label{sec:e5}
+
+Three sources with true error SDs $0.6$, $0.9$ and $1.4$\,\textdegree C (independent across sources, AR(1) within a day with $\rho=0.8$) are scored daily for 60 days (100 replicates). The inverse-variance optimal weights are $0.62$, $0.28$ and $0.11$. Figure~\ref{fig:e5} shows the posterior-mean weights converging to $0.60$, $0.28$ and $0.12$ within about ten days, and the blended forecast's RMSE falling to $0.45$\,\textdegree C, close to the optimum $(\sum_s\sigma_s^{-2})^{-1/2}=0.47$ and well below equal weights ($0.57$) or the best single source ($0.56$--$0.61$). The per-source RMSE posteriors (not shown) concentrate on the true values, with the best source's posterior mean at 0.62\,\textdegree C after 60 days. Because the simulated errors are more autocorrelated ($\rho=0.8$, $\kappa_\text{true}\approx0.11$) than the model's $\kappa=0.25$ assumes, the RMSE credible intervals are somewhat too narrow; the weights, which depend on the ratio of posterior means, are unaffected.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.46\textwidth, height=4.6cm, xlabel={day}, xmin=0, xmax=60]
+\nextgroupplot[title={Posterior-mean blend weights}, ylabel={weight}, ymin=0, ymax=0.85, legend style={at={(0.98,0.98)}, anchor=north east, legend columns=3}]
+\addplot[teal, very thick] table[col sep=comma, x=day, y=w_smhi]{data/e5_sources.csv};
+\addplot[ice, very thick] table[col sep=comma, x=day, y=w_yr]{data/e5_sources.csv};
+\addplot[sun, very thick] table[col sep=comma, x=day, y=w_om]{data/e5_sources.csv};
+\addplot[teal, dashed, domain=0:60, forget plot] {0.616};
+\addplot[ice, dashed, domain=0:60, forget plot] {0.274};
+\addplot[sun, dashed, domain=0:60, forget plot] {0.113};
+\legend{$\sigma{=}0.6$, $\sigma{=}0.9$, $\sigma{=}1.4$}
+\nextgroupplot[title={RMSE of the blended forecast}, ylabel={\textdegree C}, xmin=1, ymin=0.3, ymax=0.95, legend style={at={(0.98,0.98)}, anchor=north east, legend columns=2}]
+\addplot[teal, very thick] table[col sep=comma, x=day, y=blend_learned]{data/e5_sources.csv};
+\addplot[black!45, thick] table[col sep=comma, x=day, y=blend_equal]{data/e5_sources.csv};
+\addplot[sun, thick] table[col sep=comma, x=day, y=best_single]{data/e5_sources.csv};
+\addplot[amber, dashed, domain=1:60] {0.4705};
+\legend{learned weights, equal weights, best single source, optimum}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Conjugate source skill. Left: blend weights converge to the inverse-variance optimum (dashed). Right: daily RMSE of the blended forecast (100 replicates).}
+\label{fig:e5}
+\end{figure}
+
+\subsection{Regret against an oracle}\label{sec:e7}
+
+Finally, we measure what learning buys. A child with $\theta^\ast\in\{-2,+1.5\}$ is simulated for 60 days with temperatures uniform on $[-8,12]$\,\textdegree C and a 40\,\% chance of a rainy day. Three policies see the same weather: an \emph{oracle} that knows $\theta^\ast$; an \emph{unpersonalised rule}, which is Bylta with the offset fixed at zero and no learning; and \emph{Bylta}, learning in closed loop from parent feedback on 85\,\% of days. Realised discomfort is computed with the true offset and a realised wet/dry outcome. Figure~\ref{fig:e7} shows cumulative regret against the oracle (150 replicates). The unpersonalised rule's regret grows linearly, to 7.3 loss units after 60 days for the cold-running child and 3.0 for the warm-running one. Bylta's flattens after the first one to two weeks, to 1.5 and 0.5. Most of Bylta's regret is incurred in the first week, while its posterior is still wide.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.4cm}, width=0.46\textwidth, height=4.4cm, xlabel={day}, xmin=0, xmax=60, ymin=0]
+\nextgroupplot[title={Runs cold ($\theta^\ast=-2$)}, ylabel={cumulative regret}, legend style={at={(0.02,0.98)}, anchor=north west}]
+\addplot[black!50, very thick, select={theta}{-2}] table[col sep=comma, x=day, y=fixed]{data/e7_regret.csv};
+\addplot[teal, very thick, select={theta}{-2}] table[col sep=comma, x=day, y=bylta]{data/e7_regret.csv};
+\legend{unpersonalised rule, Bylta (learning)}
+\nextgroupplot[title={Runs warm ($\theta^\ast=+1.5$)}]
+\addplot[black!50, very thick, select={theta}{1.5}] table[col sep=comma, x=day, y=fixed]{data/e7_regret.csv};
+\addplot[teal, very thick, select={theta}{1.5}] table[col sep=comma, x=day, y=bylta]{data/e7_regret.csv};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Cumulative discomfort regret against an oracle that knows the child's offset (150 replicates). Learning from daily feedback bounds the regret that an unpersonalised rule accumulates without limit.}
+\label{fig:e7}
+\end{figure}
+
+% =====================================================================
+\section{Discussion and limitations}
+% =====================================================================
+
+\paragraph{Well-specified simulations.} Most experiments generate data from the model's own likelihood. They show that the inference and decision machinery work, and quantify how fast; they do not show that children's comfort follows an ordered probit with these cut-points. The misspecified variant in Section~\ref{sec:e1} is a first stress test and already reveals over-confidence; field data from families and preschools are needed to fit the fixed quantities (cut-points, reporter noise, losses) and to validate the system's recommendations against observed outcomes.
+
+\paragraph{Approximations.} The garment shifts are fitted by empirical Bayes conditional on plug-in offsets, which attenuates them and understates their uncertainty (Section~\ref{sec:e3}); a joint grid over $(\theta,\beta)$ is feasible for small families and would be the first improvement. The decision rule approximates the offset posterior by a normal; the grid posterior could be integrated directly at modest cost. The source model assumes errors that are unbiased and independent across sources, whereas in practice SMHI and Yr share a forecast model \citep{Muller2017arome}; a bias term and correlated errors would make the blend more robust.
+
+\paragraph{Feedback as evidence.} One tap per child per day is cheap but coarse, and it is subject to selection: parents may report mostly on bad days. Because \emph{just right} is informative, prompting for feedback every day (the app sends a notification after pickup) matters for unbiased learning. Children's own reports are down-weighted but not discarded; they also make the system feel like something the family does together.
+
+\paragraph{Calibration and scoring.} We evaluate the learned posteriors by coverage and the decisions by regret. Proper scoring of the system's probabilistic statements (the probability of getting wet, the posterior over garments) against real outcomes \citep{Gneiting2007strictly,Gneiting2007probabilistic} is the natural next evaluation.
+
+\paragraph{Privacy.} All learning happens on the device. Forecast requests carry only rounded coordinates, and sharing between parents uses their own iCloud storage. This constrains the models (no pooling across families) but suits data about children.
+
+% =====================================================================
+\section{Conclusion}
+% =====================================================================
+
+Choosing between a winter overall and lined rain gear on a 0\,\textdegree C morning is a small decision under several layers of uncertainty: about the weather, the ground, the garment and the child. Bylta treats each layer explicitly: as a posterior that daily feedback from parents, teachers and children updates, and as a Bayes action whose confidence is a probability rather than a heuristic score. In simulation, the components learn at useful rates and the decision rule's regret stays bounded. The next step is a field study with Swedish preschools.
+
+\paragraph{Code and data.} The engine, the simulation program that produces every figure in this paper (\texttt{swift run ByltaSim}), and the figure data are part of the Bylta source code (Swift) and are available from the author on request. Website: \url{https://bylta.app}.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{Default hyperparameters}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llr}
+\toprule
+Component & Quantity & Value \\
+\midrule
+Comfort & cut-points $\pm\tau$ & 1.5\,\textdegree C \\
+ & noise $s$: teacher / parent / child & 1.2 / 1.5 / 2.5\,\textdegree C \\
+ & report weight $\omega$: teacher / parent / child & 1 / 1 / 0.6 \\
+ & cap on a day's total weight & 1.5 \\
+Hierarchy & family SD $\sigma_\delta$, individual SD $\tau_\theta$ & 1.0, 1.12\,\textdegree C \\
+ & grid & $[-8,8]$, step 0.25 \\
+Garment shifts & prior SD; coordinate rounds & 1.0\,\textdegree C; 2 \\
+Wetness & $a\sim\N(0,0.7^2)$, $b^w\sim\N(1,0.35^2)$; grid & $25\times17$ \\
+Source skill & $\IG(\nu_0,\psi_0)$ & $(3, 3.4)$ \\
+ & hour weight $\kappa$; forgetting $\gamma$ & 0.25; 0.97 \\
+Fusion & $V_0$; $V^\text{m}$; $L_T$; $L_P$ & 0.1; 1; 20\,km; 6\,km \\
+Decision & forecast SD floor; quadrature & 1\,\textdegree C; 5-point Gauss--Hermite \\
+ & pack-the-other-set threshold & $\pi\ge0.25$ \\
+Phase & wet-bulb centre / scale & 0.6 / 0.4\,\textdegree C \\
+Wind & 10\,m to child-height factor & 0.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

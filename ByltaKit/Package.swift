@@ -16,6 +16,9 @@ let package = Package(
         .target(name: "ByltaEngine"),
         // SMHI snow1g forecast + metobs observations -> engine input types.
         .target(name: "SMHIClient", dependencies: ["ByltaEngine"]),
+        // Simulation study for the paper (paper/): writes CSVs that the LaTeX figures plot.
+        // Run: swift run -c debug ByltaSim ../paper/data
+        .executableTarget(name: "ByltaSim", dependencies: ["ByltaEngine"]),
         .testTarget(name: "ByltaEngineTests", dependencies: ["ByltaEngine"]),
         .testTarget(
             name: "SMHIClientTests",

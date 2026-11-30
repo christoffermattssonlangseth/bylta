@@ -8,7 +8,11 @@ struct ChildCard: View {
     let accent: Color
     let canGiveFeedback: Bool
     let onFeedback: () -> Void
+    #if DEBUG
+    @State private var showWhy = CommandLine.arguments.contains("-expandWhy")
+    #else
     @State private var showWhy = false
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

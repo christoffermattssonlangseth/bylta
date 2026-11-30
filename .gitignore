@@ -3,3 +3,7 @@ ByltaKit/.build/
 *.xcuserstate
 xcuserdata/
 .DS_Store
+paper/*.aux
+paper/*.log
+paper/*.blg
+paper/*.out
