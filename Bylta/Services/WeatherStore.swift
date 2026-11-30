@@ -110,6 +110,12 @@ final class WeatherStore {
             d.set(try? JSONEncoder().encode(lastSourceForecasts), forKey: "weather.lastSources")
             d.set(sources.map(\.rawValue), forKey: "weather.sources")
 
+            // Forecasts start at the current hour. Keep the earlier hours of today (and the last 24 h) from the
+            // previous fetch, so today's outdoor windows still have data after they've passed, e.g. at pickup.
+            if let first = fc.hours.first?.time, let old = forecast?.hours {
+                let keep = old.filter { $0.time < first && $0.time > first.addingTimeInterval(-30 * 3600) }
+                fc.hours = keep + fc.hours
+            }
             forecast = fc
             recent = rw
             fetchedAt = .now

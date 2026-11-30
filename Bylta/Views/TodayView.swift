@@ -24,7 +24,15 @@ struct TodayView: View {
         var id: UUID { child.id }
     }
 
-    private var signals: DaySignals? { weather.dayInput(for: date).map(engine.signals(for:)) }
+    /// Live signals for the day; for today after the outdoor windows have passed, falls back to the weather
+    /// snapshot saved with today's recommendation (what the kids actually wore it for).
+    private var signals: DaySignals? {
+        if let live = weather.dayInput(for: date).map(engine.signals(for:)), !live.windows.isEmpty { return live }
+        guard dayOffset == 0 else { return nil }
+        let start = Calendar.current.startOfDay(for: date)
+        let records = (try? context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.day == start }))) ?? []
+        return records.lazy.compactMap(\.signals).first { !$0.windows.isEmpty }
+    }
 
     private var items: [Item] {
         _ = feedback.count; _ = snowSetting
