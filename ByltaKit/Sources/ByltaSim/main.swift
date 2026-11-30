@@ -326,11 +326,12 @@ if runs("e7") {
     let engine = RecommendationEngine()
     let reps = 150, days = 60
     var rows: [[Double]] = []
-    func realisedCost(_ o: Outerwear, signals: DaySignals, theta: Double, wet: Bool) -> Double {
+    func realisedCost(_ r: ChildRecommendation, signals: DaySignals, theta: Double, wet: Bool) -> Double {
+        let o = r.outerwear
         var c = 0.0
         for w in signals.windows {
-            let e = w.feelsLike + theta
-            c += engine.thermalCost(o, effective: e)
+            let e = w.feelsLike - engine.rawnessEffect * (w.rawness ?? 0) + theta
+            c += engine.thermalCost(o, effective: e, shellMid: o == .softshell ? r.mid : nil)
             if wet && !o.isWaterproof { c += (config.overallWetFromAboveCost + config.overallWetGroundCost) / 2 * o.wetExposure * engine.wetHarm(effective: e) }
         }
         return c
@@ -352,9 +353,9 @@ if runs("e7") {
                       let rf = engine.recommend(signals: signals, date: day.date, child: fixed),
                       let ro = engine.recommend(signals: signals, date: day.date, child: oracle) else { continue }
                 let wet = rng.bernoulli(ro.probabilityWet)
-                let co = realisedCost(ro.outerwear, signals: signals, theta: theta, wet: wet)
-                accF += realisedCost(rf.outerwear, signals: signals, theta: theta, wet: wet) - co
-                accB += realisedCost(rb.outerwear, signals: signals, theta: theta, wet: wet) - co
+                let co = realisedCost(ro, signals: signals, theta: theta, wet: wet)
+                accF += realisedCost(rf, signals: signals, theta: theta, wet: wet) - co
+                accB += realisedCost(rb, signals: signals, theta: theta, wet: wet) - co
                 cumFixed[d] += accF; cumBylta[d] += accB
                 if rng.bernoulli(0.85) {
                     let a = answer(u: rb.exposure.comfortMargin + theta, noise: 1.5, rng: &rng)

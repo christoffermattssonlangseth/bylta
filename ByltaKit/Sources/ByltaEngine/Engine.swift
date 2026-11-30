@@ -97,9 +97,12 @@ public struct RecommendationEngine: Sendable {
             scenarios.append(Scenario(weight: w * pDay, theta: theta, wet: true))
             scenarios.append(Scenario(weight: w * (1 - pDay), theta: theta, wet: false))
         }
+        // The layer under shell clothing is put on in the morning from what we believe, not re-chosen per scenario;
+        // otherwise shells would look like free insurance against every uncertainty.
+        let shellMid = config.shellOption(effective: eMin + (outfitShifts[.softshell] ?? 0)).mid
         func windowCost(_ o: Outerwear, _ i: Int, theta: Double, wet: Bool) -> Double {
             let e = rawFeels[i] + theta
-            var c = thermalCost(o, effective: e)
+            var c = thermalCost(o, effective: e, shellMid: shellMid)
             if o == .softshell {
                 // Snow gets in at the waist when children sit in it, and the youngest are better off in an overall.
                 if ws[i].ground == .snowCovered { c += config.shellSnowCost }
@@ -332,7 +335,9 @@ public struct RecommendationEngine: Sendable {
 
     /// Thermal discomfort (points) of an outerwear at an effective temperature, layers adapted.
     /// The family's learned outfit shift moves the whole curve (a warmer-than-assumed overall is comfortable colder).
-    func thermalCost(_ o: Outerwear, effective eIn: Double) -> Double {
+    /// `shellMid`: the middle layer chosen under shell clothing (chosen in the morning, from the belief);
+    /// nil picks the best one for `eIn`, which is only right when the temperature is known.
+    func thermalCost(_ o: Outerwear, effective eIn: Double, shellMid: MidLayer? = nil) -> Double {
         let c = config
         let e = eIn + (outfitShifts[o] ?? 0)
         switch o {
@@ -349,8 +354,8 @@ public struct RecommendationEngine: Sendable {
                 + max(0, e - c.unlinedRainGearWarmFrom) * c.warmCostPerDegree
                 + max(0, e - c.rainGearSweatFrom) * c.rainGearSweatPerDegree
         case .softshell:
-            // Breathable, so no sweat cost; as warm as the best middle layer under it.
-            return c.shellOption(effective: e).cost
+            // Breathable, so no sweat cost; as warm as the middle layer under it.
+            return shellMid.map { c.shellCost(mid: $0, effective: e) } ?? c.shellOption(effective: e).cost
         case .lightJacket, .noJacket:
             let (lo, hi) = band(o)
             return max(0, lo - e) * c.coolCostPerDegree + max(0, e - hi) * c.warmCostPerDegree

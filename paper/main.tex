@@ -70,7 +70,7 @@ Bylta turns forecasts into per-child recommendations and learns from one-tap dai
 
 \section{Physical signals}\label{sec:signals}
 
-For each child and day the system chooses outerwear $o\in\mathcal{O}$ (winter overall, lined or unlined rain gear, softshell, light jacket, none), then layers and a pack list. Only the outdoor windows count (by default 09--11 and 14--16). From the hourly forecast we derive, per window: the coldest wind-chill temperature $f_w$ at child height \citep[JAG/TI with 10\,m wind scaled by 0.7;][]{Osczevski2005new}; the probability that precipitation is liquid, pooling the forecast's frozen fraction $q$ and the wet-bulb temperature $T_w$ \citep{Stull2011wet} in log-odds, $\logit\Prob(\text{liquid})=0.7\logit(1-q)+0.6\logit\sigma((T_w-0.6)/0.4)$; the probability of getting wet from above, combining hours as partly correlated events; and the probability of a wet or slushy ground, a naive-Bayes sum of hand-set log-likelihood ratios (recent rain, melting snow, thaw, sub-zero temperatures). These inputs are hand-tuned physics; what follows is learned.
+For each child and day the system chooses outerwear $o\in\mathcal{O}$ (winter overall, lined or unlined rain gear, shell clothing, light jacket, none), then layers and a pack list. Only the outdoor windows count (by default 09--11 and 14--16). From the hourly forecast we derive, per window: the coldest wind-chill temperature $f_w$ at child height \citep[JAG/TI with 10\,m wind scaled by 0.7;][]{Osczevski2005new}; the probability that precipitation is liquid, pooling the forecast's frozen fraction $q$ and the wet-bulb temperature $T_w$ \citep{Stull2011wet} in log-odds, $\logit\Prob(\text{liquid})=0.7\logit(1-q)+0.6\logit\sigma((T_w-0.6)/0.4)$; the probability of getting wet from above, combining hours as partly correlated events; and the probability of a wet or slushy ground, a naive-Bayes sum of hand-set log-likelihood ratios (recent rain, melting snow, thaw, sub-zero temperatures). These inputs are hand-tuned physics; what follows is learned.
 
 \section{The Bayesian model}\label{sec:model}
 
@@ -135,7 +135,7 @@ Each garment has a nominal comfort band $[L_o,U_o]$ in effective temperature (e.
 \begin{equation}
 m_{id}=M_{o_{id}}\big(f_{id}+\theta^0_i+\beta_{o_{id}}\big),\qquad M_o(e)=\min(0,e-L_o)+\max(0,e-U_o),
 \end{equation}
-is how far the outfit was too cold ($<0$) or too warm ($>0$) for a typical child, where $\theta^0_i$ is the parent's own ``runs warm/cold'' setting and $\beta_o$ the garment shift (Section~\ref{sec:outfit}). The child's latent comfort is $u_{id}=m_{id}+\theta_i$. A report from source $r$ is an ordered probit observation with cut-points $\pm\tau$ and source noise $s_r$:
+is how far the outfit was too cold ($<0$) or too warm ($>0$) for a typical child (shell clothing has no fixed band: it is as warm as the middle layer under it, fleece $+5$ to $+15$, thick wool $0$ to $+10$, an insulated layer $-10$ to $+3$\,\textdegree C; the layer is chosen in the morning from the posterior mean and held fixed across scenarios, so the shell is not mistaken for free insurance), where $\theta^0_i$ is the parent's own ``runs warm/cold'' setting and $\beta_o$ the garment shift (Section~\ref{sec:outfit}). The child's latent comfort is $u_{id}=m_{id}+\theta_i$. A report from source $r$ is an ordered probit observation with cut-points $\pm\tau$ and source noise $s_r$:
 \begin{equation}\label{eq:ordinal}
 \Prob(\text{cold}\mid u)=\Phi\!\Big(\frac{-\tau-u}{s_r}\Big),\quad
 \Prob(\text{warm}\mid u)=1-\Phi\!\Big(\frac{\tau-u}{s_r}\Big),\quad
@@ -223,16 +223,16 @@ All experiments run the production engine through a separate simulation target w
 \addplot[fill=shell, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=softshell]{data/e6_decision_map.csv} \closedcycle;
 \addplot[fill=leaf, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=lightJacket]{data/e6_decision_map.csv} \closedcycle;
 \addplot[fill=sun, draw=none, select={wet}{1}] table[col sep=comma, x=T, y=noJacket]{data/e6_decision_map.csv} \closedcycle;
-\legend{Winter overall, Lined rain gear, Rain gear, Softshell, Light jacket, No jacket}
+\legend{Winter overall, Lined rain gear, Rain gear, Shell clothing, Light jacket, No jacket}
 \end{groupplot}
 \end{tikzpicture}
 \caption{Posterior probability that each garment is optimal, for a child without feedback. Confidence dips at every transition; on wet days rain gear wins from just below freezing.}
 \label{fig:decision}
 \end{figure}
 
-\paragraph{Decision posterior.} Figure~\ref{fig:decision} shows $\pi(o)$ across temperatures. At $+3.5$\,\textdegree C on a dry day the overall is strictly optimal in 64\,\% of scenarios, yet the Bayes action is lined rain gear, which is within the regret tolerance in 80\,\%: when the overall is wrong it is more wrong. This asymmetric-loss case is why the app reports the probability of small regret rather than $\pi(o^\star)$.
+\paragraph{Decision posterior.} Figure~\ref{fig:decision} shows $\pi(o)$ across temperatures. At $+3$\,\textdegree C on a dry day the overall is strictly optimal in 63\,\% of scenarios, yet the Bayes action is shell clothing over thick wool, which is within the regret tolerance in 95\,\%: it is never far from best, whereas the overall, when wrong, is too warm. This asymmetric-loss case is why the app reports the probability of small regret rather than $\pi(o^\star)$.
 
-\paragraph{Learning a child.} A child with offset $\theta^\ast\in\{-2,0,2\}$ is simulated for 40 days in closed loop (recommend, report with probability 0.85, update; 200 replicates). The mean absolute error falls from 2.0 to 0.69\,\textdegree C after 5 days and 0.26 after 40 (Figure~\ref{fig:learning}a), and 80\,\% credible intervals cover the truth in 83--91\,\% of replicates, slightly conservatively (b). With misspecified feedback (logistic noise, true $\tau=1.0$), the error plateaus at 0.42 and coverage falls to 70\,\%.
+\paragraph{Learning a child.} A child with offset $\theta^\ast\in\{-2,0,2\}$ is simulated for 40 days in closed loop (recommend, report with probability 0.85, update; 200 replicates). The mean absolute error falls from 2.0 to 0.68\,\textdegree C after 5 days and 0.26 after 40 (Figure~\ref{fig:learning}a), and 80\,\% credible intervals cover the truth in 84--92\,\% of replicates, slightly conservatively (b). With misspecified feedback (logistic noise, true $\tau=1.0$), the error plateaus at 0.44 and coverage falls to 67\,\%.
 
 \paragraph{Siblings.} Families have $\delta\sim\N(0,1)$ and three children $\theta_i=\delta+\epsilon_i$ with $\epsilon_i\sim\N(0,s^2)$. Two older siblings have 30 days of feedback; the youngest has $k$. With similar siblings ($s=0.5$) the hierarchy cuts the new child's error from 1.12 to 0.70\,\textdegree C at $k=0$ and stays ahead for about ten days; with dissimilar siblings ($s=1.5$) the two models are indistinguishable (Figure~\ref{fig:learning}c).
 
@@ -267,11 +267,11 @@ All experiments run the production engine through a separate simulation target w
 \label{fig:learning}
 \end{figure}
 
-\paragraph{Garment limits.} Two children alternate between lined rain gear ($[-3,4]$\,\textdegree C, true shift $-2$) and the overall for 40 days. The lined gear's posterior moves to about $-1.4$ while the overall's stays at zero (Figure~\ref{fig:rest}a), but it is attenuated: the mean stops short of the truth and its 80\,\% interval only just reaches it, because many reports fall inside the band where the margin is flat and the plug-in $\hat\theta$ absorbs part of the signal. A joint grid over $(\theta,\beta)$ would remove the latter. The learned shift moves the whole band: between $+4$ and $+6$\,\textdegree C on a showery day, lined rain gear's probability of being optimal rises from about 0.75 to 0.97.
+\paragraph{Garment limits.} Two children alternate between lined rain gear ($[-3,4]$\,\textdegree C, true shift $-2$) and the overall for 40 days. The lined gear's posterior moves to about $-1.4$ while the overall's stays at zero (Figure~\ref{fig:rest}a), but it is attenuated: the mean stops short of the truth and its 80\,\% interval only just reaches it, because many reports fall inside the band where the margin is flat and the plug-in $\hat\theta$ absorbs part of the signal. A joint grid over $(\theta,\beta)$ would remove the latter. The learned shift moves the whole band: on a showery day lined rain gear loses ground below $+3.5$\,\textdegree C (from 0.74 to 0.23 at $+2.5$\,\textdegree C) and gains between $+4$ and $+6$\,\textdegree C (from 0.74 to 0.97 at $+5.5$\,\textdegree C).
 
 \paragraph{Wetness and sources.} For a puddle-seeker ($a=1$, $b^w=1$) and a child who stays dry ($a=-1.2$, $b^w=0.8$), the mean absolute calibration error falls from 0.16--0.21 under the prior to 0.04--0.05 after 90 days (Figure~\ref{fig:rest}b). Three sources with error SDs 0.6, 0.9 and 1.4\,\textdegree C (AR(1), $\phi=0.8$) reach blend weights 0.60, 0.28 and 0.12 within ten days, against an optimum of 0.62, 0.28 and 0.11 (c). The blend's RMSE is 0.45\,\textdegree C, close to the optimal 0.47 and below equal weights (0.57) or the best source alone (0.56--0.61). Because the simulated errors are more autocorrelated than $\kappa$ assumes, the RMSE intervals are somewhat too narrow; the weights are unaffected.
 
-\paragraph{Regret.} Over 60 days ($-8$ to $12$\,\textdegree C, 40\,\% rainy days, 150 replicates), we compare Bylta learning in closed loop with an unpersonalised rule (offset fixed at zero) against an oracle that knows $\theta^\ast$. The rule's regret grows linearly, to 3.8 loss units for a cold-running child and 6.7 for a warm-running one; Bylta's flattens after one to two weeks, at 1.6 and 1.9 (Figure~\ref{fig:rest}d).
+\paragraph{Regret.} Over 60 days ($-8$ to $12$\,\textdegree C, 40\,\% rainy days, 150 replicates), we compare Bylta learning in closed loop with an unpersonalised rule (offset fixed at zero) against an oracle that knows $\theta^\ast$. The rule's regret grows linearly, to 10.4 loss units for a cold-running child and 2.2 for a warm-running one; Bylta's flattens after one to two weeks, at 4.7 and 0.7 (Figure~\ref{fig:rest}d).
 
 \begin{figure}[t]
 \centering

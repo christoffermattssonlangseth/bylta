@@ -110,6 +110,12 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var shellMinimumAge = 4
     public var shellYoungChildCost = 0.4
 
+    /// Cost of shell clothing worn over a given middle layer at effective temperature e.
+    public func shellCost(mid: MidLayer, effective e: Double) -> Double {
+        guard let l = shellLayers.first(where: { $0.mid == mid }) ?? shellLayers.first else { return 0 }
+        return max(0, l.from - e) * coolCostPerDegree + max(0, e - l.to) * warmCostPerDegree + l.bulk
+    }
+
     /// The best middle layer under shell clothing at effective temperature e, and its cost.
     public func shellOption(effective e: Double) -> (mid: MidLayer, cost: Double) {
         shellLayers.map { l in
