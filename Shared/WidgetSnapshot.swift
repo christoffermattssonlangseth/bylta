@@ -28,6 +28,11 @@ struct WidgetSnapshot: Codable, Hashable {
         var symbol: String         // weather symbol for the day
         var mood: [UInt32]         // three background colours
         var kids: [Kid]
+        /// "−2°" (wind + raw cold, coldest window) and "2° → 4°". Optional so older snapshots still decode.
+        var feels: String? = nil
+        var range: String? = nil
+        /// "känns som" / "feels like", localised by the app (the extension has no string catalog).
+        var feelsLabel: String? = nil
     }
 
     var today: Day?
@@ -74,7 +79,7 @@ struct WidgetSnapshot: Codable, Hashable {
                         confidence: 0.82, items: ["🐑 Ull", "🧶 Fleece", "🧤 Vantar"], pack: ["🧦 Ullstrumpor"], changeAtLunch: nil),
                     Kid(name: "Ville", outerwear: "Vinteroverall", symbol: "snowflake", tint: [0x5873A8, 0x4E5791],
                         confidence: 0.64, items: ["🐑 Ull", "🧢 Tjock mössa", "🥾 Kängor"], pack: ["🧥 Galonkläder"], changeAtLunch: nil),
-                   ]),
+                   ], feels: "−2°", range: "1° → 3°"),
         tomorrow: nil, updated: .now, packLabel: "I väskan")
 }
 

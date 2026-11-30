@@ -32,8 +32,13 @@ enum WidgetPublisher {
                 return WidgetSnapshot.Kid(
                     name: c.name, outerwear: f.name(r.outerwear), symbol: Look.symbol(r.outerwear),
                     tint: Look.gradientHex(r.outerwear), confidence: r.confidence, items: items,
+                    // The other set first (it's what matters at the door), named plainly: "In the bag: 🧥 Lined rain gear".
                     pack: r.pack.filter { $0 != .spareSocks && $0 != .spareWoolSocks }
-                        .map { "\(Look.emoji($0)) \(f.name($0, other: r.alternative))" },
+                        .sorted { ($0 == .otherOuterwear ? 0 : 1) < ($1 == .otherOuterwear ? 0 : 1) }
+                        .map { p in
+                            if p == .otherOuterwear, let alt = r.alternative { return "\(Look.emoji(p)) \(f.name(alt))" }
+                            return "\(Look.emoji(p)) \(f.name(p, other: r.alternative))"
+                        },
                     changeAtLunch: r.changeAtLunchTo.map { String(localized: "Byt till \(f.name($0).lowercased()) efter lunch") })
             }
             let mesh = WeatherMood(zone: mood).meshHex
@@ -41,7 +46,10 @@ enum WidgetPublisher {
                 date: date, title: title,
                 summary: "\(Look.shortTemp(first.meanTemperature)) → \(Look.shortTemp(last.meanTemperature)) · " +
                     String(localized: "känns \(Look.shortTemp(signals.windows.map(engine.feelsForKids).min()!))"),
-                symbol: Look.symbol(for: first), mood: [mesh[0], mesh[4], mesh[8]], kids: kids)
+                symbol: Look.symbol(for: first), mood: [mesh[0], mesh[4], mesh[8]], kids: kids,
+                feels: Look.shortTemp(signals.windows.map(engine.feelsForKids).min()!),
+                range: "\(Look.shortTemp(first.meanTemperature)) → \(Look.shortTemp(last.meanTemperature))",
+                feelsLabel: String(localized: "känns som"))
         }
         let snapshot = WidgetSnapshot(today: day(0, title: String(localized: "Idag")),
                                       tomorrow: day(1, title: String(localized: "Imorgon")),

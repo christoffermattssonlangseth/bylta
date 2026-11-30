@@ -2052,6 +2052,16 @@
         }
       }
     },
+    "känns som": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "feels like"
+          }
+        }
+      }
+    },
     "modell för er plats": {
       "localizations": {
         "en": {

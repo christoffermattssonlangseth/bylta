@@ -85,67 +85,95 @@ struct OuterwearTile: View {
     }
 }
 
-private struct SmallView: View {
+/// Big "feels" temperature with the day and weather symbol: the one number that matters at the door.
+struct WeatherHeadline: View {
     let day: WidgetSnapshot.Day
+    var size: CGFloat = 30
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(day.title).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
-                Spacer()
-                Image(systemName: day.symbol).font(.caption).foregroundStyle(.white.opacity(0.8))
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                Image(systemName: day.symbol).symbolRenderingMode(.hierarchical)
+                Text(day.title)
             }
-            ForEach(Array(day.kids.prefix(3).enumerated()), id: \.offset) { _, kid in
-                HStack(spacing: 8) {
-                    OuterwearTile(kid: kid, size: 28)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(kid.name).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
-                        Text(kid.outerwear).font(.system(size: 12, weight: .bold, design: .rounded))
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                    }
+            .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+            Text(day.feels ?? "")
+                .font(.system(size: size, weight: .semibold, design: .rounded))
+                .padding(.top, 2)
+            Text(day.feelsLabel ?? "känns som").font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.5))
+        }
+    }
+}
+
+/// One child: outerwear tile, what to wear, and whose it is.
+struct KidRow: View {
+    let kid: WidgetSnapshot.Kid
+    var tile: CGFloat = 26
+    var showName = true
+    var body: some View {
+        HStack(spacing: 9) {
+            OuterwearTile(kid: kid, size: tile)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(kid.outerwear).font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                if showName {
+                    Text(kid.name).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
                 }
             }
-            Spacer(minLength: 0)
-            Text(day.summary).font(.system(size: 10)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
         }
+    }
+}
+
+struct SmallView: View {
+    let day: WidgetSnapshot.Day
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            WeatherHeadline(day: day, size: 28)
+            Spacer(minLength: 6)
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(Array(day.kids.prefix(2).enumerated()), id: \.offset) { _, kid in
+                    KidRow(kid: kid, tile: 24, showName: day.kids.count > 1)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .foregroundStyle(.white)
     }
 }
 
-private struct MediumView: View {
+struct MediumView: View {
     let day: WidgetSnapshot.Day
     let packLabel: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(day.title).font(.caption.weight(.semibold))
-                Text(day.summary).font(.caption).foregroundStyle(.white.opacity(0.6))
-                Spacer()
-                Image(systemName: day.symbol).font(.caption)
-            }
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(Array(day.kids.prefix(2).enumerated()), id: \.offset) { _, kid in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 7) {
-                            OuterwearTile(kid: kid, size: 26)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(kid.name).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
-                                Text(kid.outerwear).font(.system(size: 12, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
-                            }
-                        }
-                        Text(kid.items.prefix(3).joined(separator: " · ")).font(.system(size: 10)).lineLimit(2)
-                            .foregroundStyle(.white.opacity(0.8))
-                        if let change = kid.changeAtLunch {
-                            Label(change, systemImage: "arrow.triangle.2.circlepath").font(.system(size: 9, weight: .semibold)).lineLimit(1)
-                        } else if !kid.pack.isEmpty {
-                            Text("\(packLabel): \(kid.pack.prefix(2).joined(separator: ", "))").font(.system(size: 9))
-                                .foregroundStyle(.white.opacity(0.6)).lineLimit(1)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
+                WeatherHeadline(day: day, size: 34)
+                Spacer(minLength: 0)
+                if let r = day.range {
+                    Text(r).font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.6))
                 }
             }
+            .frame(width: 92, alignment: .leading)
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(day.kids.prefix(2).enumerated()), id: \.offset) { _, kid in
+                    VStack(alignment: .leading, spacing: 3) {
+                        KidRow(kid: kid, tile: 30)
+                        if let note = note(kid) {
+                            Text(note).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1).padding(.leading, 39)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
         .foregroundStyle(.white)
+    }
+
+    /// At most one extra line per child: the lunch change, else what's in the bag.
+    private func note(_ kid: WidgetSnapshot.Kid) -> String? {
+        if let c = kid.changeAtLunch { return c }
+        guard let first = kid.pack.first else { return nil }
+        return "\(packLabel): \(first)"
     }
 }
 
