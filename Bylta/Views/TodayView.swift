@@ -38,7 +38,7 @@ struct TodayView: View {
         let mood = WeatherMood(zone: items.first?.rec?.zone)
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 12) {
                     Header(date: date, onSettings: { showSettings = true })
                     DayToggle(selection: $dayOffset)
                     if let s = signals { WindowStrip(signals: s, formatter: formatter) }
@@ -61,8 +61,8 @@ struct TodayView: View {
                     }
                     StatusFooter()
                 }
-                .padding(.horizontal)
-                .padding(.bottom, 32)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
             .background { MoodBackground(mood: mood) }
@@ -106,18 +106,21 @@ private struct Header: View {
                 Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
                     .font(.caption.weight(.semibold)).tracking(1.2)
                     .foregroundStyle(.white.opacity(0.7))
-                Text("Bylta")
-                    .font(.system(size: 40, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+                HStack(spacing: 8) {
+                    ByltaLogo(withBackground: false).frame(width: 30, height: 30)
+                    Text("Bylta")
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                }
             }
             Spacer()
             Button(action: onSettings) {
                 Image(systemName: "gearshape.fill")
-                    .font(.title3)
-                    .frame(width: 44, height: 44)
+                    .font(.body)
+                    .frame(width: 36, height: 36)
             }
             .buttonStyle(.plain)
-            .glassCard(radius: 22, interactive: true)
+            .glassCard(radius: 18, interactive: true)
             .accessibilityLabel("Inställningar")
         }
         .padding(.top, 8)
@@ -138,7 +141,7 @@ private struct DayToggle: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(selection == i ? .white : .white.opacity(0.6))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 7)
                         .background {
                             if selection == i {
                                 Capsule().fill(.white.opacity(0.22)).matchedGeometryEffect(id: "pill", in: ns)
@@ -149,8 +152,8 @@ private struct DayToggle: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(4)
-        .glassCard(radius: 26)
+        .padding(3)
+        .glassCard(radius: 20)
         .sensoryFeedback(.selection, trigger: selection)
     }
 }
@@ -160,33 +163,29 @@ private struct WindowStrip: View {
     let formatter: ReasonFormatter
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             ForEach(signals.windows, id: \.window) { w in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(timeRange(w.window)).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
-                        Spacer()
-                        Image(systemName: Look.symbol(for: w))
-                            .symbolRenderingMode(.multicolor)
-                            .font(.title3)
+                HStack(spacing: 10) {
+                    Image(systemName: Look.symbol(for: w))
+                        .symbolRenderingMode(.hierarchical)
+                        .font(.title3)
+                        .frame(width: 26)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(Look.shortTemp(w.meanTemperature))
+                            .font(.system(.title3, design: .rounded).weight(.semibold))
+                            .contentTransition(.numericText(value: w.meanTemperature))
+                        Text("\(timeRange(w.window)) · känns \(Look.shortTemp(w.feelsLike))")
+                            .font(.caption2).foregroundStyle(.white.opacity(0.6))
+                            .lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    Text(Look.shortTemp(w.meanTemperature))
-                        .font(.system(size: 44, weight: .bold, design: .rounded))
-                        .contentTransition(.numericText(value: w.meanTemperature))
-                    HStack(spacing: 4) {
-                        Image(systemName: "wind")
-                        Text("Känns \(Look.shortTemp(w.feelsLike))")
-                    }
-                    .font(.caption).foregroundStyle(.white.opacity(0.8))
-                    Text(groundText(w.ground))
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(.white.opacity(0.12), in: Capsule())
+                    Spacer(minLength: 0)
                 }
                 .foregroundStyle(.white)
-                .padding(16)
+                .padding(.horizontal, 12).padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .glassCard(radius: 24)
+                .glassCard(radius: 18)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(Text(groundText(w.ground)))
             }
         }
         .animation(.spring, value: signals.windows.map(\.meanTemperature))

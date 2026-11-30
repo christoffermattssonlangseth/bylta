@@ -11,34 +11,23 @@ struct ChildCard: View {
     @State private var showWhy = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            // Who
-            HStack(spacing: 12) {
-                Text(String(rec.childName.prefix(1)))
-                    .font(.system(.headline, design: .rounded).weight(.bold))
-                    .frame(width: 38, height: 38)
-                    .background(Look.gradient(rec.outerwear), in: Circle())
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(rec.childName).font(.headline)
-                    Text("\(age) år").font(.caption).foregroundStyle(.white.opacity(0.6))
-                }
-                Spacer()
-                ZoneBadge(zone: rec.zone)
-            }
-
-            // The decision
-            HStack(alignment: .center, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
+            // Who + the decision
+            HStack(alignment: .center, spacing: 12) {
                 Image(systemName: Look.symbol(rec.outerwear))
-                    .font(.system(size: 30, weight: .semibold))
+                    .font(.system(size: 20, weight: .semibold))
                     .symbolEffect(.bounce, value: rec.outerwear)
-                    .frame(width: 64, height: 64)
-                    .background(Look.gradient(rec.outerwear), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .shadow(color: .black.opacity(0.25), radius: 10, y: 6)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(formatter.name(rec.outerwear))
-                        .font(.system(.title2, design: .rounded).weight(.bold))
-                        .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 46, height: 46)
+                    .background(Look.gradient(rec.outerwear), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
+                        Text(rec.childName).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
+                        ZoneBadge(zone: rec.zone)
+                    }
+                    Text(formatter.name(rec.outerwear))
+                        .font(.system(.headline, design: .rounded).weight(.bold))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                    HStack(spacing: 5) {
                         RiskChip(icon: "cloud.rain.fill", value: rec.probabilityWetFromAbove)
                         RiskChip(icon: "drop.triangle.fill", value: rec.probabilityWetGround)
                     }
@@ -48,91 +37,86 @@ struct ChildCard: View {
             }
 
             if let next = rec.changeAtLunchTo {
-                HStack(spacing: 10) {
-                    Image(systemName: "arrow.triangle.2.circlepath").font(.headline)
-                    Text("Byt till \(formatter.name(next).lowercased()) efter lunch").font(.subheadline.weight(.semibold))
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.triangle.2.circlepath").font(.footnote.weight(.semibold))
+                    Text("Byt till \(formatter.name(next).lowercased()) efter lunch").font(.footnote.weight(.semibold))
                 }
-                .padding(12)
+                .padding(.horizontal, 10).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
             // What to wear
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 10)], spacing: 10) {
+            FlowLayout(spacing: 6) {
                 ForEach(clothes, id: \.label) { item in
-                    VStack(spacing: 6) {
-                        Text(item.emoji).font(.system(size: 28))
-                        Text(item.label)
-                            .font(.caption.weight(.medium))
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2, reservesSpace: true)
-                            .minimumScaleFactor(0.85)
+                    HStack(spacing: 5) {
+                        Text(item.emoji).font(.footnote)
+                        Text(item.label).font(.caption.weight(.medium))
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12).padding(.horizontal, 6)
-                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .padding(.horizontal, 9).padding(.vertical, 6)
+                    .background(.white.opacity(0.07), in: Capsule())
                 }
             }
 
             // In the bag
             if !rec.pack.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 6) {
                     Label("I väskan", systemImage: "backpack.fill")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
-                    FlowLayout(spacing: 8) {
+                        .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
+                    FlowLayout(spacing: 6) {
                         ForEach(rec.pack, id: \.self) { p in
                             HStack(spacing: 6) {
-                                Text(Look.emoji(p))
-                                Text(formatter.name(p, other: rec.alternative)).font(.footnote.weight(.medium))
+                                Text(Look.emoji(p)).font(.footnote)
+                                Text(formatter.name(p, other: rec.alternative)).font(.caption.weight(.medium))
                             }
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(p == .otherOuterwear ? accent.opacity(0.25) : .white.opacity(0.08), in: Capsule())
+                            .padding(.horizontal, 9).padding(.vertical, 6)
+                            .background(p == .otherOuterwear ? accent.opacity(0.18) : .white.opacity(0.07), in: Capsule())
                         }
                     }
                 }
             }
 
-            // Why
-            VStack(alignment: .leading, spacing: 10) {
+            // Why + feedback
+            HStack(spacing: 8) {
                 Button {
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showWhy.toggle() }
                 } label: {
-                    HStack {
-                        Label("Varför?", systemImage: "sparkles").font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Image(systemName: "chevron.down").rotationEffect(.degrees(showWhy ? 180 : 0))
+                    HStack(spacing: 4) {
+                        Text("Varför?")
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).rotationEffect(.degrees(showWhy ? 180 : 0))
                     }
-                    .contentShape(Rectangle())
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .background(.white.opacity(0.07), in: Capsule())
                 }
                 .buttonStyle(.plain)
-                if showWhy {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(Array(reasons.enumerated()), id: \.offset) { _, text in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Circle().fill(accent).frame(width: 6, height: 6)
-                                Text(text).font(.callout).foregroundStyle(.white.opacity(0.85))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
+                Spacer()
+                if canGiveFeedback {
+                    Button(action: onFeedback) {
+                        Label("Hur blev det?", systemImage: "hand.thumbsup.fill")
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 12).padding(.vertical, 7)
                     }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .buttonStyle(.plain)
+                    .glassCard(radius: 14, tint: accent, interactive: true)
                 }
             }
-
-            if canGiveFeedback {
-                Button(action: onFeedback) {
-                    Label("Hur blev det?", systemImage: "hand.thumbsup.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+            if showWhy {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(Array(reasons.enumerated()), id: \.offset) { _, text in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Circle().fill(accent).frame(width: 5, height: 5)
+                            Text(text).font(.footnote).foregroundStyle(.white.opacity(0.8))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .glassCard(radius: 20, tint: accent, interactive: true)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .foregroundStyle(.white)
-        .padding(20)
-        .glassCard(radius: 32)
+        .padding(14)
+        .glassCard(radius: 24)
     }
 
     private var clothes: [(emoji: String, label: String)] {
@@ -160,20 +144,20 @@ private struct ConfidenceRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(.white.opacity(0.12), lineWidth: 6)
+            Circle().stroke(.white.opacity(0.1), lineWidth: 4)
             Circle()
                 .trim(from: 0, to: shown)
                 .stroke(AngularGradient(colors: [accent.opacity(0.6), accent], center: .center),
-                        style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: -2) {
                 Text("\(Int((value * 100).rounded()))")
-                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .font(.system(.footnote, design: .rounded).weight(.bold))
                     .contentTransition(.numericText(value: value))
-                Text("%").font(.system(size: 9, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+                Text("%").font(.system(size: 7, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
             }
         }
-        .frame(width: 54, height: 54)
+        .frame(width: 40, height: 40)
         .onAppear { withAnimation(.easeOut(duration: 0.9)) { shown = value } }
         .onChange(of: value) { _, v in withAnimation(.easeOut(duration: 0.6)) { shown = v } }
         .accessibilityElement(children: .ignore)
@@ -189,8 +173,8 @@ private struct RiskChip: View {
             Image(systemName: icon).font(.system(size: 10, weight: .semibold))
             Text(Look.pct(value)).font(.caption2.weight(.semibold)).monospacedDigit()
         }
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(.white.opacity(value >= 0.5 ? 0.22 : 0.1), in: Capsule())
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(.white.opacity(value >= 0.5 ? 0.16 : 0.07), in: Capsule())
     }
 }
 
@@ -203,9 +187,9 @@ private struct ZoneBadge: View {
         case .inBetween: ("Gränsfall", "circle.lefthalf.filled")
         }
         Label(text, systemImage: icon)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(.white.opacity(0.14), in: Capsule())
+            .font(.system(size: 10, weight: .semibold))
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(.white.opacity(0.1), in: Capsule())
     }
 }
 

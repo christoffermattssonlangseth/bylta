@@ -15,34 +15,34 @@ enum WeatherMood: Equatable {
         }
     }
 
-    /// 3×3 mesh colours, top-left to bottom-right.
+    /// 3×3 mesh colours, top-left to bottom-right. Dark and muted, with just a tint of the day's mood.
     var mesh: [Color] {
         switch self {
         case .winter:
-            [.hex(0x0B1033), .hex(0x1E2A78), .hex(0x23125E),
-             .hex(0x1D4ED8), .hex(0x3B5BDB), .hex(0x4338CA),
-             .hex(0x0E7490), .hex(0x2563EB), .hex(0x6D28D9)]
+            [.hex(0x0D121C), .hex(0x111827), .hex(0x10151F),
+             .hex(0x172238), .hex(0x141C2C), .hex(0x1A2136),
+             .hex(0x1C2A40), .hex(0x18223A), .hex(0x1E2540)]
         case .wet:
-            [.hex(0x04202C), .hex(0x0B3B4F), .hex(0x102A54),
-             .hex(0x0E6E80), .hex(0x0F5F7A), .hex(0x1E40AF),
-             .hex(0x0F766E), .hex(0x155E75), .hex(0x1E3A8A)]
+            [.hex(0x0B1316), .hex(0x0F1A1E), .hex(0x0E161C),
+             .hex(0x132A2E), .hex(0x11222A), .hex(0x14222E),
+             .hex(0x173337), .hex(0x152A31), .hex(0x172836)]
         case .between:
-            [.hex(0x1E0B3B), .hex(0x3B1470), .hex(0x4A1250),
-             .hex(0x5B21B6), .hex(0x86198F), .hex(0xBE185D),
-             .hex(0x7C3AED), .hex(0xDB2777), .hex(0xEA580C)]
+            [.hex(0x121016), .hex(0x17141C), .hex(0x16121A),
+             .hex(0x221B29), .hex(0x1E1822), .hex(0x281D24),
+             .hex(0x261F2E), .hex(0x2E2228), .hex(0x332522)]
         case .unknown:
-            [.hex(0x0F172A), .hex(0x1E293B), .hex(0x111827),
-             .hex(0x334155), .hex(0x1F2937), .hex(0x374151),
-             .hex(0x475569), .hex(0x334155), .hex(0x1E293B)]
+            [.hex(0x0F1115), .hex(0x14171C), .hex(0x111317),
+             .hex(0x1A1E25), .hex(0x16191F), .hex(0x1B1F26),
+             .hex(0x1F242C), .hex(0x1A1E25), .hex(0x1D2128)]
         }
     }
 
     var accent: Color {
         switch self {
-        case .winter: .hex(0x93C5FD)
-        case .wet: .hex(0x5EEAD4)
-        case .between: .hex(0xFDBA74)
-        case .unknown: .white
+        case .winter: .hex(0x9DB4E0)
+        case .wet: .hex(0x88C4BB)
+        case .between: .hex(0xD9B08C)
+        case .unknown: .hex(0xC8CDD5)
         }
     }
 }
@@ -62,7 +62,7 @@ struct MoodBackground: View {
             if #available(iOS 18.0, *) {
                 TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate
-                    let dx = Float(sin(t * 0.25)) * 0.12, dy = Float(cos(t * 0.19)) * 0.10
+                    let dx = Float(sin(t * 0.15)) * 0.08, dy = Float(cos(t * 0.11)) * 0.06
                     MeshGradient(width: 3, height: 3, points: [
                         [0, 0], [0.5, 0], [1, 0],
                         [0, 0.5 + dy * 0.6], [0.5 + dx, 0.45 + dy], [1, 0.5 - dy * 0.6],
@@ -114,9 +114,9 @@ enum Look {
 
     static func gradient(_ o: Outerwear) -> LinearGradient {
         let c: [Color] = switch o {
-        case .winterOverall: [.hex(0x60A5FA), .hex(0x6366F1)]
-        case .linedRainGear: [.hex(0x2DD4BF), .hex(0x0EA5E9)]
-        case .rainGear: [.hex(0x38BDF8), .hex(0x22D3EE)]
+        case .winterOverall: [.hex(0x5873A8), .hex(0x4E5791)]
+        case .linedRainGear: [.hex(0x3F8A84), .hex(0x386F8F)]
+        case .rainGear: [.hex(0x4A86A3), .hex(0x3F8C96)]
         }
         return LinearGradient(colors: c, startPoint: .topLeading, endPoint: .bottomTrailing)
     }

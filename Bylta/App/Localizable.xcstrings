@@ -2,6 +2,16 @@
   "sourceLanguage": "sv",
   "version": "1.0",
   "strings": {
+    "%@ · känns %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · feels %@"
+          }
+        }
+      }
+    },
     "%lld %% av scenarierna talar för detta": {
       "localizations": {
         "en": {
@@ -408,16 +418,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't fetch the forecast. Showing the last saved one."
-          }
-        }
-      }
-    },
-    "Känns %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Feels %@"
           }
         }
       }
