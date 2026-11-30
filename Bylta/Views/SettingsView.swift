@@ -117,7 +117,10 @@ struct SettingsView: View {
             }
             .navigationTitle("Inställningar")
             .onChange(of: [morningStart, morningEnd, afternoonStart, afternoonEnd, snowOnGround]) { FamilySync.shared?.settingsChanged() }
-            .onChange(of: preschoolLat) { FamilySync.shared?.settingsChanged() }
+            .onChange(of: preschoolLat) {
+                FamilySync.shared?.settingsChanged()
+                if locationMode == 1 { Task { await weather.refresh() } }
+            }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Klar") { dismiss() } } }
         }
     }
@@ -193,6 +196,7 @@ struct ChildEditView: View {
         .navigationTitle(child.name)
         .onDisappear {
             try? context.save()
+            LearningService.invalidate()
             FamilySync.shared?.childChanged(child.id)
         }
     }

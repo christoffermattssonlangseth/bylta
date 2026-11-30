@@ -94,7 +94,7 @@ private struct SmallView: View {
                 Spacer()
                 Image(systemName: day.symbol).font(.caption).foregroundStyle(.white.opacity(0.8))
             }
-            ForEach(day.kids.prefix(3)) { kid in
+            ForEach(Array(day.kids.prefix(3).enumerated()), id: \.offset) { _, kid in
                 HStack(spacing: 8) {
                     OuterwearTile(kid: kid, size: 28)
                     VStack(alignment: .leading, spacing: 0) {
@@ -123,7 +123,7 @@ private struct MediumView: View {
                 Image(systemName: day.symbol).font(.caption)
             }
             HStack(alignment: .top, spacing: 10) {
-                ForEach(day.kids.prefix(2)) { kid in
+                ForEach(Array(day.kids.prefix(2).enumerated()), id: \.offset) { _, kid in
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 7) {
                             OuterwearTile(kid: kid, size: 26)
@@ -153,7 +153,7 @@ private struct RectangularView: View {
     let day: WidgetSnapshot.Day
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            ForEach(day.kids.prefix(3)) { kid in
+            ForEach(Array(day.kids.prefix(3).enumerated()), id: \.offset) { _, kid in
                 HStack(spacing: 4) {
                     Image(systemName: kid.symbol).font(.caption2).frame(width: 14)
                     Text(kid.name).font(.caption2.weight(.semibold))

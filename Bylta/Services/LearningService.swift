@@ -22,12 +22,17 @@ enum LearningService {
     /// Cache: the fit only changes when feedback, day records or the kids' settings change.
     private static var cache: (key: String, fit: FamilyModel.Fit)?
     private static var historyCache: (key: String, fit: FamilyModel.Fit)?
+    /// Bumped by every write path (local or synced), so in-place updates also invalidate the cache.
+    private static var generation = 0
+    static func invalidate() { generation &+= 1 }
 
     private static func members(in context: ModelContext) -> (key: String, members: [FamilyModel.Member]) {
         let children = (try? context.fetch(FetchDescriptor<ChildRecord>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
         let feedbackCount = (try? context.fetchCount(FetchDescriptor<FeedbackRecord>())) ?? 0
         let dayCount = (try? context.fetchCount(FetchDescriptor<DayRecord>())) ?? 0
-        let key = "\(feedbackCount)-\(dayCount)-" + children.map { "\($0.id)\($0.baseOffset)" }.joined()
+        let key = "\(generation)-\(feedbackCount)-\(dayCount)-" + children.map {
+            "\($0.id)|\($0.name)|\($0.ageYears)|\($0.baseOffset)|\($0.ownedItemsData?.hashValue ?? 0)"
+        }.joined(separator: ";")
         return (key, children.map { .init(child: $0.baseProfile, days: feedbackDays(for: $0, in: context)) })
     }
 
@@ -64,12 +69,25 @@ enum LearningService {
     }
 
     /// Saves today's recommendation so that feedback can be read against it later.
-    static func record(_ rec: ChildRecommendation, signals: DaySignals, day: Date, in context: ModelContext) {
+    ///
+    /// Write-once: the record is what the child actually wore. It may be refreshed until the first outdoor
+    /// window starts (the forecast can change at breakfast), but never after that and never once feedback
+    /// exists for the day. Otherwise feedback would re-score against an outfit recomputed *from* that
+    /// feedback, and the model would over-correct itself.
+    static func record(_ rec: ChildRecommendation, signals: DaySignals, day: Date, in context: ModelContext, now: Date = .now) {
         let start = dayStart(day), id = rec.childID
-        let existing = try? context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.childID == id && $0.day == start }))
-        existing?.forEach(context.delete)
+        let existing = (try? context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.childID == id && $0.day == start }))) ?? []
+        if !existing.isEmpty {
+            let feedbackToday = (try? context.fetchCount(FetchDescriptor<FeedbackRecord>(
+                predicate: #Predicate { $0.childID == id && $0.day == start }))) ?? 0
+            let m = AppSettings.windows.first?.startMinute ?? 540
+            let firstWindow = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: start) ?? start
+            if feedbackToday > 0 || now >= firstWindow { return }
+        }
+        existing.forEach(context.delete)
         context.insert(DayRecord(childID: id, day: start, exposure: rec.exposure, signals: signals))
         try? context.save()
+        invalidate()
         FamilySync.shared?.dayRecorded(child: id, day: start)
     }
 
@@ -77,6 +95,7 @@ enum LearningService {
         let record = FeedbackRecord(childID: child, day: dayStart(day), source: source, answer: answer, note: note)
         context.insert(record)
         try? context.save()
+        invalidate()
         FamilySync.shared?.feedbackAdded(record.id)
     }
 }

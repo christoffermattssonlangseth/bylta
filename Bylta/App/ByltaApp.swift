@@ -67,7 +67,10 @@ struct ByltaApp: App {
         }
         .modelContainer(container)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await family.syncNow() } }
+            if phase == .active {
+                Task { await weather.refreshIfStale() }
+                Task { await family.syncNow() }
+            }
         }
     }
 }

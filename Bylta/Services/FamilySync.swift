@@ -70,7 +70,18 @@ final class FamilySync {
 
     // MARK: Lifecycle
 
+    @ObservationIgnored private var startTask: Task<Void, Never>?
+
+    /// Idempotent: concurrent callers (cold launch from an invite) share one start.
     func start() async {
+        if let startTask { return await startTask.value }
+        let task = Task { await self.doStart() }
+        startTask = task
+        await task.value
+        if privateEngine == nil { startTask = nil } // e.g. no iCloud yet: allow a later retry
+    }
+
+    private func doStart() async {
         guard privateEngine == nil else { return }
         do { iCloudAvailable = try await container.accountStatus() == .available } catch { iCloudAvailable = false }
         guard iCloudAvailable else { return }
@@ -197,6 +208,10 @@ final class FamilySync {
     }
 
     private func becomeSolo() {
+        // Drop anything still queued for the family's zone; it no longer exists for us.
+        if let shared = sharedEngine {
+            shared.state.remove(pendingRecordZoneChanges: shared.state.pendingRecordZoneChanges)
+        }
         role = .solo
         defaults.removeObject(forKey: Keys.sharedOwner)
         defaults.removeObject(forKey: Keys.sharedZone)
@@ -476,6 +491,7 @@ final class FamilySync {
             for d in e.deletions { applyDeletion(d.recordID) }
             applyingRemote = false
             try? context.save()
+            LearningService.invalidate()
             lastSync = .now
             lastError = nil
 
@@ -490,9 +506,14 @@ final class FamilySync {
                     if let server = failure.error.serverRecord { remember(server) }
                     resend.append(id)
                 case .zoneNotFound:
-                    engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: id.zoneID))])
-                    systemFields.removeValue(forKey: id.recordName)
-                    resend.append(id)
+                    // Only our own zone can be recreated; a missing shared zone means we've been removed.
+                    if isPrivate {
+                        engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: id.zoneID))])
+                        systemFields.removeValue(forKey: id.recordName)
+                        resend.append(id)
+                    } else {
+                        engine.state.remove(pendingRecordZoneChanges: [.saveRecord(id)])
+                    }
                 case .unknownItem:
                     systemFields.removeValue(forKey: id.recordName)
                     resend.append(id)

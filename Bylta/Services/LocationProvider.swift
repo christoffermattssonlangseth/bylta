@@ -5,6 +5,8 @@ import CoreLocation
 final class LocationProvider: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var continuation: CheckedContinuation<CLLocation?, Never>?
+    /// Identifies the current request, so a stale timeout can't answer a newer one.
+    private var requestID = 0
 
     override init() {
         super.init()
@@ -18,12 +20,16 @@ final class LocationProvider: NSObject, CLLocationManagerDelegate {
         case .notDetermined: manager.requestWhenInUseAuthorization()
         default: break
         }
+        if continuation != nil { finish(nil) } // never leave an older caller hanging
+        requestID &+= 1
+        let id = requestID
         return await withCheckedContinuation { c in
             continuation = c
             manager.requestLocation()
             Task { [weak self] in
                 try? await Task.sleep(for: timeout)
-                self?.finish(nil)
+                guard let self, self.requestID == id else { return }
+                self.finish(nil)
             }
         }
     }

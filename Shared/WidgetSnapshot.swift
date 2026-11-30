@@ -8,7 +8,7 @@ import ActivityKit
 /// so the extension needs no engine and stays tiny.
 struct WidgetSnapshot: Codable, Hashable {
     struct Kid: Codable, Hashable, Identifiable {
-        var id: String { name }
+        var id: String { "\(name)|\(outerwear)|\(items.joined())" }
         var name: String
         var outerwear: String
         var symbol: String
@@ -34,6 +34,9 @@ struct WidgetSnapshot: Codable, Hashable {
     var tomorrow: Day?
     var updated: Date
     var packLabel: String
+    /// Localised by the app ("Idag"/"Today", "Imorgon"/"Tomorrow"); optional so older snapshots still decode.
+    var todayLabel: String?
+    var tomorrowLabel: String?
 
     static let appGroup = "group.se.bylta.app.7R6QL53THM"
 
@@ -51,12 +54,16 @@ struct WidgetSnapshot: Codable, Hashable {
         try? data.write(to: url, options: .atomic)
     }
 
-    /// Before 16:00 the widgets show today; after that, tomorrow, for laying out clothes in the evening.
+    /// Before 16:00 the widgets show the current day; after that, the next day, for laying out clothes in the
+    /// evening. Days are matched by *date* (a snapshot made yesterday still works after midnight) and relabelled
+    /// relative to `date`. A snapshot that has neither day returns nil rather than showing an old day.
     func day(at date: Date) -> Day? {
-        let h = Calendar.current.component(.hour, from: date)
-        if h >= 16, let tomorrow { return tomorrow }
-        if let today, Calendar.current.isDate(today.date, inSameDayAs: date) { return today }
-        return tomorrow.flatMap { Calendar.current.isDate($0.date, inSameDayAs: date) ? $0 : nil } ?? today
+        let cal = Calendar.current
+        let wanted = cal.component(.hour, from: date) >= 16 ? cal.date(byAdding: .day, value: 1, to: date)! : date
+        guard var d = [today, tomorrow].compactMap({ $0 }).first(where: { cal.isDate($0.date, inSameDayAs: wanted) })
+        else { return nil }
+        d.title = cal.isDate(d.date, inSameDayAs: date) ? (todayLabel ?? "Idag") : (tomorrowLabel ?? "Imorgon")
+        return d
     }
 
     static let placeholder = WidgetSnapshot(

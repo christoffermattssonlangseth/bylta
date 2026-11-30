@@ -124,9 +124,11 @@ public actor SMHIClient {
         let tempStation = Self.nearest(try await stations(parameter: 1), to: c, maxKm: maxStationDistanceKm)
         let precStation = Self.nearest(try await stations(parameter: 7), to: c, maxKm: maxStationDistanceKm)
         guard tempStation != nil || precStation != nil else { return (.unknown, []) }
+        // Each station on its own: a failing precipitation station must not throw away the temperatures.
         var tData: Data?, pData: Data?
-        if let s = tempStation { tData = try await fetch(Self.observationsURL(parameter: 1, station: s.id)) }
-        if let s = precStation { pData = try await fetch(Self.observationsURL(parameter: 7, station: s.id)) }
+        if let s = tempStation { tData = try? await fetch(Self.observationsURL(parameter: 1, station: s.id)) }
+        if let s = precStation { pData = try? await fetch(Self.observationsURL(parameter: 7, station: s.id)) }
+        guard tData != nil || pData != nil else { return (.unknown, []) }
         let weather = try Self.parseObservations(temperature: tData, precipitation: pData,
                                                  stationName: tempStation?.name ?? precStation?.name)
         return (weather, [tData, pData].compactMap { $0 })

@@ -20,7 +20,7 @@ struct MorningLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(alignment: .top, spacing: 12) {
-                        ForEach(kids.prefix(2)) { kid in
+                        ForEach(Array(kids.prefix(2).enumerated()), id: \.offset) { _, kid in
                             HStack(alignment: .top, spacing: 8) {
                                 OuterwearTile(kid: kid, size: 30)
                                 VStack(alignment: .leading, spacing: 2) {
@@ -35,7 +35,7 @@ struct MorningLiveActivity: Widget {
                 }
             } compactLeading: {
                 HStack(spacing: 2) {
-                    ForEach(kids.prefix(2)) { Image(systemName: $0.symbol) }
+                    ForEach(Array(kids.prefix(2).enumerated()), id: \.offset) { Image(systemName: $0.element.symbol) }
                 }
             } compactTrailing: {
                 Text(kids.first.map { String($0.name.prefix(1)) + (kids.count > 1 ? "+" + String(kids[1].name.prefix(1)) : "") } ?? "")
@@ -58,7 +58,7 @@ private struct LockScreenView: View {
                 Text(day.summary).font(.caption).foregroundStyle(.white.opacity(0.7))
             }
             HStack(alignment: .top, spacing: 12) {
-                ForEach(day.kids.prefix(3)) { kid in
+                ForEach(Array(day.kids.prefix(3).enumerated()), id: \.offset) { _, kid in
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
                             OuterwearTile(kid: kid, size: 32)

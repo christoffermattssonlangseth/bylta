@@ -45,7 +45,8 @@ enum WidgetPublisher {
         }
         let snapshot = WidgetSnapshot(today: day(0, title: String(localized: "Idag")),
                                       tomorrow: day(1, title: String(localized: "Imorgon")),
-                                      updated: .now, packLabel: String(localized: "I väskan"))
+                                      updated: .now, packLabel: String(localized: "I väskan"),
+                                      todayLabel: String(localized: "Idag"), tomorrowLabel: String(localized: "Imorgon"))
         snapshot.save()
         WidgetCenter.shared.reloadAllTimelines()
         updateMorningActivity(with: snapshot)
@@ -56,10 +57,14 @@ enum WidgetPublisher {
     /// Drop-off time: the activity goes stale and is ended after this.
     static var dropOff: Date { Calendar.current.date(bySettingHour: 9, minute: 30, second: 0, of: .now)! }
 
+    /// Weekday mornings only (preschool days).
     static var isMorning: Bool {
-        let h = Calendar.current.component(.hour, from: .now)
-        return h >= 5 && Date.now < dropOff
+        let cal = Calendar.current
+        let h = cal.component(.hour, from: .now)
+        return !cal.isDateInWeekend(.now) && h >= 5 && Date.now < dropOff
     }
+
+    private static let lastStartKey = "morningLiveActivity.lastStart"
 
     static func updateMorningActivity(with snapshot: WidgetSnapshot) {
         let auto = UserDefaults.standard.object(forKey: autoMorningKey) as? Bool ?? true
@@ -74,7 +79,12 @@ enum WidgetPublisher {
                 for activity in Activity<MorningActivityAttributes>.activities { await activity.update(content) }
             }
         } else if auto, ActivityAuthorizationInfo().areActivitiesEnabled {
-            _ = try? Activity.request(attributes: MorningActivityAttributes(packLabel: snapshot.packLabel), content: content)
+            // Once per morning: if the user swiped it away, don't bring it back every time the app opens.
+            let d = UserDefaults.standard
+            if let last = d.object(forKey: lastStartKey) as? Date, Calendar.current.isDateInToday(last) { return }
+            if (try? Activity.request(attributes: MorningActivityAttributes(packLabel: snapshot.packLabel), content: content)) != nil {
+                d.set(Date.now, forKey: lastStartKey)
+            }
         }
     }
 

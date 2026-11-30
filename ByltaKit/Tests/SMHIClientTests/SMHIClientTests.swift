@@ -116,6 +116,15 @@ enum iso { static func date(from s: String) -> Date? { ISO8601DateFormatter().da
         #expect(rawObs.count == 2)
     }
 
+    @Test func failingPrecipitationStationKeepsTemperatures() async throws {
+        var routes = transport.routes
+        routes.removeValue(forKey: "parameter/7/station/98230/period/latest-day/data.json") // → 404
+        let client = SMHIClient(transport: ReplayTransport(routes: routes))
+        let (recent, _) = try await client.recentWeather(near: stockholm)
+        #expect(recent.hours.count == 25)
+        #expect(recent.hours.allSatisfy { $0.temperature != nil && $0.precipitation == nil })
+    }
+
     @Test func httpErrorsSurface() async {
         let client = SMHIClient(transport: ReplayTransport(routes: [:]))
         await #expect(throws: SMHIError.self) { try await client.forecast(at: stockholm) }
