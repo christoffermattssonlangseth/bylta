@@ -1,0 +1,241 @@
+import SwiftUI
+import SwiftData
+import ByltaEngine
+
+struct TodayView: View {
+    @Environment(WeatherStore.self) private var weather
+    @Environment(\.modelContext) private var context
+    @Query(sort: \ChildRecord.sortOrder) private var children: [ChildRecord]
+    @Query private var feedback: [FeedbackRecord]   // observed so cards refresh after feedback
+    @AppStorage(SettingsKey.snowOnGround) private var snowSetting = 0
+    @State private var dayOffset = 0
+    @State private var showSettings = false
+    @State private var feedbackFor: ChildRecord?
+
+    private let engine = RecommendationEngine()
+    private var formatter: ReasonFormatter { ReasonFormatter(language: AppSettings.language) }
+    private var date: Date { Calendar.current.date(byAdding: .day, value: dayOffset, to: .now)! }
+
+    private struct Item: Identifiable {
+        var child: ChildRecord
+        var rec: ChildRecommendation?
+        var id: UUID { child.id }
+    }
+
+    private var signals: DaySignals? { weather.dayInput(for: date).map(engine.signals(for:)) }
+
+    private var items: [Item] {
+        _ = feedback.count; _ = snowSetting
+        guard let s = signals else { return children.map { Item(child: $0, rec: nil) } }
+        return children.map { c in
+            let (profile, _) = LearningService.profile(for: c, in: context)
+            return Item(child: c, rec: engine.recommend(signals: s, date: date, child: profile))
+        }
+    }
+
+    var body: some View {
+        let items = self.items
+        let mood = WeatherMood(zone: items.first?.rec?.zone)
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    Header(date: date, onSettings: { showSettings = true })
+                    DayToggle(selection: $dayOffset)
+                    if let s = signals { WindowStrip(signals: s, formatter: formatter) }
+
+                    if children.isEmpty {
+                        EmptyChildren { showSettings = true }
+                    }
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        Group {
+                            if let rec = item.rec {
+                                ChildCard(rec: rec, age: item.child.ageYears, formatter: formatter, accent: mood.accent,
+                                          canGiveFeedback: dayOffset == 0) { feedbackFor = item.child }
+                            } else {
+                                Label("Ingen prognos för \(item.child.name)", systemImage: "cloud.slash")
+                                    .frame(maxWidth: .infinity).padding(24).glassCard()
+                            }
+                        }
+                        .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+                        .animation(.spring(response: 0.5, dampingFraction: 0.85).delay(Double(index) * 0.06), value: dayOffset)
+                    }
+                    StatusFooter()
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 32)
+            }
+            .scrollIndicators(.hidden)
+            .background { MoodBackground(mood: mood) }
+            .toolbar(.hidden, for: .navigationBar)
+            .refreshable { await weather.refresh() }
+            .task { await weather.refreshIfStale() }
+            .task(id: recordKey) { recordToday() }
+            .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(item: $feedbackFor) { c in
+                FeedbackSheet(child: c, day: .now)
+                    .presentationDetents([.medium, .large])
+                    .presentationCornerRadius(32)
+            }
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var recordKey: String { "\(weather.fetchedAt?.timeIntervalSince1970 ?? 0)-\(children.count)-\(snowSetting)" }
+
+    /// Saves today's recommendation and weather snapshot so feedback can be read against them.
+    private func recordToday() {
+        guard let s = weather.dayInput(for: .now).map(engine.signals(for:)) else { return }
+        for c in children {
+            let (profile, _) = LearningService.profile(for: c, in: context)
+            if let rec = engine.recommend(signals: s, date: .now, child: profile) {
+                LearningService.record(rec, signals: s, day: .now, in: context)
+            }
+        }
+    }
+}
+
+// MARK: - Pieces
+
+private struct Header: View {
+    let date: Date
+    let onSettings: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
+                    .font(.caption.weight(.semibold)).tracking(1.2)
+                    .foregroundStyle(.white.opacity(0.7))
+                Text("Bylta")
+                    .font(.system(size: 40, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            Spacer()
+            Button(action: onSettings) {
+                Image(systemName: "gearshape.fill")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .glassCard(radius: 22, interactive: true)
+            .accessibilityLabel("Inställningar")
+        }
+        .padding(.top, 8)
+    }
+}
+
+private struct DayToggle: View {
+    @Binding var selection: Int
+    @Namespace private var ns
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach([0, 1], id: \.self) { i in
+                Button {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { selection = i }
+                } label: {
+                    Text(i == 0 ? "Idag" : "Imorgon")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(selection == i ? .white : .white.opacity(0.6))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background {
+                            if selection == i {
+                                Capsule().fill(.white.opacity(0.22)).matchedGeometryEffect(id: "pill", in: ns)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(4)
+        .glassCard(radius: 26)
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+}
+
+private struct WindowStrip: View {
+    let signals: DaySignals
+    let formatter: ReasonFormatter
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(signals.windows, id: \.window) { w in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(timeRange(w.window)).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                        Spacer()
+                        Image(systemName: Look.symbol(for: w))
+                            .symbolRenderingMode(.multicolor)
+                            .font(.title3)
+                    }
+                    Text(Look.shortTemp(w.meanTemperature))
+                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .contentTransition(.numericText(value: w.meanTemperature))
+                    HStack(spacing: 4) {
+                        Image(systemName: "wind")
+                        Text("Känns \(Look.shortTemp(w.feelsLike))")
+                    }
+                    .font(.caption).foregroundStyle(.white.opacity(0.8))
+                    Text(groundText(w.ground))
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(.white.opacity(0.12), in: Capsule())
+                }
+                .foregroundStyle(.white)
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassCard(radius: 24)
+            }
+        }
+        .animation(.spring, value: signals.windows.map(\.meanTemperature))
+    }
+
+    private func groundText(_ g: GroundState) -> String {
+        let s = formatter.name(g)
+        return s.prefix(1).uppercased() + s.dropFirst()
+    }
+
+    private func timeRange(_ w: OutdoorWindow) -> String {
+        String(format: "%02d–%02d", w.startMinute / 60, w.endMinute / 60)
+    }
+}
+
+private struct EmptyChildren: View {
+    let onAdd: () -> Void
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "figure.and.child.holdinghands")
+                .font(.system(size: 44)).symbolEffect(.pulse, options: .repeating)
+            Text("Inga barn ännu").font(.title3.bold())
+            Text("Lägg till barnen i inställningarna.").foregroundStyle(.white.opacity(0.7))
+            Button("Lägg till barn", action: onAdd)
+                .font(.headline)
+                .padding(.horizontal, 22).padding(.vertical, 12)
+                .glassCard(radius: 22, tint: .white, interactive: true)
+                .buttonStyle(.plain)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity)
+        .padding(28)
+        .glassCard()
+    }
+}
+
+private struct StatusFooter: View {
+    @Environment(WeatherStore.self) private var weather
+    var body: some View {
+        VStack(spacing: 4) {
+            if let e = weather.lastError { Label(e, systemImage: "wifi.slash").foregroundStyle(.orange) }
+            if let t = weather.fetchedAt {
+                Text("SMHI \(t.formatted(date: .abbreviated, time: .shortened)) · \(weather.usedDeviceLocation ? String(localized: "din plats") : String(localized: "förskolan"))")
+            }
+            if let name = weather.recent.stationName { Text("Observationer: \(name)") }
+            if weather.isLoading { ProgressView().tint(.white) }
+        }
+        .font(.caption2)
+        .foregroundStyle(.white.opacity(0.55))
+        .padding(.top, 8)
+    }
+}

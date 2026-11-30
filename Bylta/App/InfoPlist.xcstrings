@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "sv",
+  "version": "1.0",
+  "strings": {
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylta uses your location to get the SMHI forecast where the children are."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylta använder din plats för att hämta SMHI:s prognos där barnen är."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,626 @@
+{
+  "sourceLanguage": "sv",
+  "version": "1.0",
+  "strings": {
+    "%lld %% av scenarierna talar för detta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %% of scenarios favour this"
+          }
+        }
+      }
+    },
+    "%lld år": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld yrs"
+          }
+        }
+      }
+    },
+    "Anteckning, t.ex. ”blöt om knäna efter sandlådan”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note, e.g. \"wet knees after the sandpit\""
+          }
+        }
+      }
+    },
+    "Används när telefonens plats inte är tillgänglig.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used when the phone's location isn't available."
+          }
+        }
+      }
+    },
+    "Automatiskt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        }
+      }
+    },
+    "Avbryt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Bara de här timmarna räknas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only these hours count."
+          }
+        }
+      }
+    },
+    "Barn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Children"
+          }
+        }
+      }
+    },
+    "Bayesiansk uppdatering: varje svar flyttar och smalnar av uppskattningen. Pedagogers svar väger tyngst, barnens lättast.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bayesian update: every answer shifts and narrows the estimate. Teachers' answers weigh most, the children's least."
+          }
+        }
+      }
+    },
+    "Blir blöt i overall": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gets wet in the overall"
+          }
+        }
+      }
+    },
+    "Blöt trots galonkläder flera gånger: kolla sömmar och att jackan går utanpå byxorna.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wet in rain gear several times: check the seams and that the jacket goes over the trousers."
+          }
+        }
+      }
+    },
+    "Blött": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wet"
+          }
+        }
+      }
+    },
+    "Bylta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylta"
+          }
+        }
+      }
+    },
+    "Bylta använder din plats för att hämta SMHI:s prognos där barnen är.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylta uses your location to get the SMHI forecast where the children are."
+          }
+        }
+      }
+    },
+    "Byt till %@ efter lunch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change to %@ after lunch"
+          }
+        }
+      }
+    },
+    "Din bedömning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your judgement"
+          }
+        }
+      }
+    },
+    "Eftermiddag från": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoon from"
+          }
+        }
+      }
+    },
+    "Eftermiddag till": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afternoon until"
+          }
+        }
+      }
+    },
+    "Flyttar alla temperaturgränser för det här barnet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shifts every temperature threshold for this child."
+          }
+        }
+      }
+    },
+    "Fryser lätt ← %@ → Går varmt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs cold ← %@ → Runs warm"
+          }
+        }
+      }
+    },
+    "Förmiddag från": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning from"
+          }
+        }
+      }
+    },
+    "Förmiddag till": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Morning until"
+          }
+        }
+      }
+    },
+    "Förskola": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preschool"
+          }
+        }
+      }
+    },
+    "Gränsfall": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borderline"
+          }
+        }
+      }
+    },
+    "Gården": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The yard"
+          }
+        }
+      }
+    },
+    "Historik": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        }
+      }
+    },
+    "Hur blev det?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was it?"
+          }
+        }
+      }
+    },
+    "Hur var dagen för %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was %@'s day?"
+          }
+        }
+      }
+    },
+    "Hämtar plats…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting location…"
+          }
+        }
+      }
+    },
+    "I väskan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the bag"
+          }
+        }
+      }
+    },
+    "Idag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "Imorgon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
+          }
+        }
+      }
+    },
+    "Inga barn ännu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No children yet"
+          }
+        }
+      }
+    },
+    "Ingen feedback ännu.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No feedback yet."
+          }
+        }
+      }
+    },
+    "Ingen prognos för %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No forecast for %@"
+          }
+        }
+      }
+    },
+    "Inlärt från feedback": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learned from feedback"
+          }
+        }
+      }
+    },
+    "Inställningar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Ja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes"
+          }
+        }
+      }
+    },
+    "Justering totalt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total adjustment"
+          }
+        }
+      }
+    },
+    "Klar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Kunde inte hämta prognosen. Visar senast sparade.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't fetch the forecast. Showing the last saved one."
+          }
+        }
+      }
+    },
+    "Känns %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feels %@"
+          }
+        }
+      }
+    },
+    "Lägg till barn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add child"
+          }
+        }
+      }
+    },
+    "Lägg till barnen i inställningarna.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the children in Settings."
+          }
+        }
+      }
+    },
+    "Marken %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ground %@"
+          }
+        }
+      }
+    },
+    "Namn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        }
+      }
+    },
+    "Nej": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        }
+      }
+    },
+    "Nytt barn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New child"
+          }
+        }
+      }
+    },
+    "Observationer: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observations: %@"
+          }
+        }
+      }
+    },
+    "Ovanifrån %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From above %@"
+          }
+        }
+      }
+    },
+    "SMHI %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMHI %@ · %@"
+          }
+        }
+      }
+    },
+    "SMHI:s data räcker bara ett dygn bakåt. Snö som legat en vecka måste du ange själv.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SMHI's data only goes back one day. Snow that has been lying for a week has to be set here."
+          }
+        }
+      }
+    },
+    "Snö på marken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snow on the ground"
+          }
+        }
+      }
+    },
+    "Spara nuvarande plats som förskola": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save current location as preschool"
+          }
+        }
+      }
+    },
+    "Utetider": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outdoor times"
+          }
+        }
+      }
+    },
+    "Vad appen har lärt sig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the app has learned"
+          }
+        }
+      }
+    },
+    "Varför?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why?"
+          }
+        }
+      }
+    },
+    "Vem säger det?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who says so?"
+          }
+        }
+      }
+    },
+    "Vinter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winter"
+          }
+        }
+      }
+    },
+    "din plats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your location"
+          }
+        }
+      }
+    },
+    "förskolan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the preschool"
+          }
+        }
+      }
+    },
+    "Ålder: %lld år": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Age: %lld"
+          }
+        }
+      }
+    }
+  }
+}

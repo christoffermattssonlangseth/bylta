@@ -1,0 +1,99 @@
+import Foundation
+
+/// Every tunable threshold in one place. Temperatures are "effective" °C:
+/// wind chill at child height plus the child's learned offset.
+public struct RuleConfig: Sendable, Codable, Equatable {
+    // MARK: Phase: snow or rain?
+    /// Wet-bulb temperature where precipitation is equally likely to be liquid or frozen.
+    public var wetBulbRainCenter = 0.6
+    /// Logistic width (°C) of the snow→rain transition.
+    public var wetBulbRainScale = 0.4
+    /// Log-odds weights when pooling SMHI's frozen part with our wet-bulb estimate.
+    /// Both are below 1 because the two sources are not independent.
+    public var smhiPhaseWeight = 0.7
+    public var wetBulbPhaseWeight = 0.6
+    /// How much wet snow at T > `wetSnowAbove` soaks clothing, relative to rain.
+    public var wetSnowWetting = 0.6
+    public var drySnowWetting = 0.1
+    public var wetSnowAbove = -0.5
+
+    // MARK: How wet does it get?
+    /// Conditional precipitation (mm/h given that it rains) at which ~63 % of hours count as "wetting".
+    public var soakingScaleMM = 0.5
+    /// 0 = hours are fully correlated (one storm), 1 = independent.
+    public var hourIndependence = 0.3
+
+    // MARK: Ground
+    public var groundBaseLogOdds = -2.0
+    public var groundPerMMRain = 0.8
+    public var groundRainCapMM = 5.0
+    public var groundSnowMeltBoost = 2.5
+    public var groundThawBoost = 0.8
+    public var groundPuddleBoost = 3.0
+    public var groundFrozenPenalty = -4.0
+    public var groundNearZeroPenalty = -1.5
+    /// mm of snow water in the last 24 h that we take as "snow on the ground".
+    public var snowCoverFromRecentMM = 2.0
+
+    // MARK: Wind and forecast uncertainty
+    /// SMHI wind is at 10 m; preschoolers are at about 1 m.
+    public var windHeightFactor = 0.7
+    /// Air temperature minus wind chill above which we call the wind "strong".
+    public var strongWindChillDelta = 4.0
+    /// Standard deviation (°C) of temperature forecast error, used in the scenarios.
+    public var forecastTemperatureSD = 1.0
+
+    // MARK: Outerwear zones (the rules)
+    /// At or below this effective temperature, with a dry/frozen ground and snow or nothing falling → winter overall.
+    public var winterOverallAtOrBelow = -2.0
+    /// P(wet) at or above this → rain gear.
+    public var wetDecisionThreshold = 0.5
+    /// P(wet) at or below this counts as "dry" for the winter-overall rule.
+    public var dryDecisionThreshold = 0.2
+    /// Below this the rain gear must be lined.
+    public var unlinedRainGearFrom = 6.0
+
+    // MARK: Outerwear comfort costs (discomfort points)
+    public var winterOverallWarmFrom = 1.0
+    public var winterOverallWarmCostPerDegree = 0.6
+    public var linedRainGearCoolFrom = 0.0
+    public var linedRainGearCoolCostPerDegree = 0.6
+    public var linedRainGearColdFrom = -5.0
+    public var linedRainGearColdCostPerDegree = 1.5
+    public var linedRainGearWarmFrom = 10.0
+    public var unlinedRainGearCoolCostPerDegree = 0.8
+    public var warmCostPerDegree = 0.4
+    /// Cost of a soaked winter overall, multiplied by P(wet from above) and P(wet ground).
+    public var overallWetFromAboveCost = 5.0
+    public var overallWetGroundCost = 4.0
+    /// The other set goes in the bag when its scenario share is at least this.
+    public var packOtherScenarioShare = 0.25
+    /// Changing outerwear at lunch must save at least this much discomfort to be suggested.
+    public var lunchSwapMinGain = 1.0
+
+    // MARK: Layers and accessories (effective °C)
+    public var woolBaseBelow = 10.0
+    public var overallFleeceBelow = -8.0
+    public var overallThickMidBelow = -15.0
+    public var linedRainGearThickMidBelow = -3.0
+    public var unlinedRainGearFleeceBelow = 8.0
+    public var thickHatBelow = -2.0
+    public var thinHatBelow = 12.0
+    public var woolMittensBelow = -6.0
+    public var mittensBelow = 8.0
+    public var winterBootsAtOrBelow = -5.0
+    public var linedBootsBelow = 4.0
+    public var dryLayerIfWetAbove = 0.3
+
+    // MARK: Learning
+    /// Prior SD (°C) of a child's comfort offset.
+    public var offsetPriorSD = 1.5
+    /// Ordinal feedback model: "just right" covers latent comfort within ±tau °C.
+    public var feedbackTau = 1.5
+    /// Beta prior for "got wet inside a non-waterproof outfit": mean alpha / (alpha + beta).
+    public var wetPriorAlpha = 1.0
+    public var wetPriorBeta = 4.0
+
+    public init() {}
+    public static let `default` = RuleConfig()
+}

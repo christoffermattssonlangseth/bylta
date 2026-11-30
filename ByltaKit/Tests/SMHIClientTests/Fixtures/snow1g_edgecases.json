@@ -1,0 +1,103 @@
+{
+ "createdTime": "2026-11-30T08:03:06Z",
+ "referenceTime": "2026-11-30T07:45:00Z",
+ "geometry": {
+  "type": "Point",
+  "coordinates": [
+   18.077207,
+   59.33036
+  ]
+ },
+ "timeSeries": [
+  {
+   "time": "2026-11-30T08:00:00Z",
+   "intervalParametersStartTime": "2026-11-30T07:00:00Z",
+   "data": {
+    "air_temperature": 1.9,
+    "wind_from_direction": 219,
+    "wind_speed": 4.2,
+    "wind_speed_of_gust": 7.7,
+    "relative_humidity": 91,
+    "air_pressure_at_mean_sea_level": 1024.8,
+    "visibility_in_air": 10.5,
+    "thunderstorm_probability": 0,
+    "probability_of_frozen_precipitation": 0.5,
+    "cloud_area_fraction": 8,
+    "low_type_cloud_area_fraction": 8,
+    "medium_type_cloud_area_fraction": 6,
+    "high_type_cloud_area_fraction": 0,
+    "cloud_base_altitude": 9999,
+    "cloud_top_altitude": 9999,
+    "precipitation_amount_mean_deterministic": 0.3,
+    "precipitation_amount_mean": 0.1,
+    "precipitation_amount_min": 0.1,
+    "precipitation_amount_max": 0.3,
+    "precipitation_amount_median": 0.0,
+    "probability_of_precipitation": 23,
+    "precipitation_frozen_part": 47,
+    "predominant_precipitation_type_at_surface": 6,
+    "symbol_code": 6
+   }
+  },
+  {
+   "time": "2026-11-30T09:00:00Z",
+   "intervalParametersStartTime": "2026-11-30T08:00:00Z",
+   "data": {
+    "air_temperature": 1.9,
+    "wind_from_direction": 225,
+    "wind_speed": 4.2,
+    "wind_speed_of_gust": 7.9,
+    "relative_humidity": 9999,
+    "air_pressure_at_mean_sea_level": 1025.0,
+    "visibility_in_air": 11.8,
+    "thunderstorm_probability": 1,
+    "probability_of_frozen_precipitation": 0.45,
+    "cloud_area_fraction": 8,
+    "low_type_cloud_area_fraction": 8,
+    "medium_type_cloud_area_fraction": 4,
+    "high_type_cloud_area_fraction": 0,
+    "cloud_base_altitude": 9999,
+    "cloud_top_altitude": 9999,
+    "precipitation_amount_mean_deterministic": 0.0,
+    "precipitation_amount_mean": 0.0,
+    "precipitation_amount_min": 0.0,
+    "precipitation_amount_max": 0.0,
+    "precipitation_amount_median": 0.0,
+    "probability_of_precipitation": 0,
+    "precipitation_frozen_part": -9,
+    "predominant_precipitation_type_at_surface": 0,
+    "symbol_code": 6
+   }
+  },
+  {
+   "time": "2026-11-30T10:00:00Z",
+   "intervalParametersStartTime": "2026-11-30T09:00:00Z",
+   "data": {
+    "air_temperature": 1.9,
+    "wind_from_direction": 226,
+    "wind_speed": 4.3,
+    "wind_speed_of_gust": 8.0,
+    "relative_humidity": 88,
+    "air_pressure_at_mean_sea_level": 1025.2,
+    "visibility_in_air": 12.6,
+    "thunderstorm_probability": 1,
+    "probability_of_frozen_precipitation": 0.49,
+    "cloud_area_fraction": 8,
+    "low_type_cloud_area_fraction": 8,
+    "medium_type_cloud_area_fraction": 2,
+    "high_type_cloud_area_fraction": 0,
+    "cloud_base_altitude": 235,
+    "cloud_top_altitude": 313,
+    "precipitation_amount_mean_deterministic": 0.0,
+    "precipitation_amount_mean": 0.0,
+    "precipitation_amount_min": 0.0,
+    "precipitation_amount_max": 0.0,
+    "precipitation_amount_median": 0.0,
+    "probability_of_precipitation": 0,
+    "precipitation_frozen_part": -9,
+    "predominant_precipitation_type_at_surface": 0,
+    "symbol_code": 6
+   }
+  }
+ ]
+}

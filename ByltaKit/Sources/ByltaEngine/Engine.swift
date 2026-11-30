@@ -1,0 +1,295 @@
+import Foundation
+
+public enum DecisionZone: String, Sendable, Codable {
+    case wet          // rain, sleet or slush → rain gear
+    case winter       // ≤ −2 °C, dry/frozen ground, snow or nothing falling → winter overall
+    case inBetween    // weighed by expected discomfort; the other set always goes in the bag
+}
+
+public struct ChildRecommendation: Sendable, Codable, Equatable {
+    public var childID: UUID
+    public var childName: String
+    public var zone: DecisionZone
+    public var outerwear: Outerwear
+    /// Share of the scenarios (offset × forecast error × wet/dry day) in which this outerwear is the best choice.
+    public var confidence: Double
+    public var alternative: Outerwear?
+    public var packOther: Bool
+    /// Set when a lunchtime change of outerwear is clearly better.
+    public var changeAtLunchTo: Outerwear?
+    public var base: BaseLayer
+    public var mid: MidLayer
+    public var hat: Hat
+    public var mittens: Mittens
+    public var boots: Boots
+    public var pack: [PackItem]
+    public var outerwearWhy: [Reason]
+    public var layersWhy: [Reason]
+    public var packWhy: [Reason]
+    public var probabilityWetFromAbove: Double
+    public var probabilityWetGround: Double
+    public var probabilityWet: Double
+    public var exposure: DayExposure
+}
+
+public struct RecommendationEngine: Sendable {
+    public var config: RuleConfig
+    public init(config: RuleConfig = .default) { self.config = config }
+
+    /// Gauss–Hermite nodes and weights (5 points) for integrating over a Normal.
+    static let ghNodes = [-2.020182870456086, -0.9585724646138185, 0, 0.9585724646138185, 2.020182870456086]
+    static let ghWeights = [0.01995324205904591, 0.3936193231522412, 0.9453087204829419, 0.3936193231522412, 0.01995324205904591]
+        .map { $0 / Double.pi.squareRoot() }
+
+    public func signals(for day: DayInput) -> DaySignals { SignalAnalyzer(config: config).analyze(day) }
+
+    /// Nil when the forecast doesn't cover any outdoor window.
+    public func recommend(for day: DayInput, child: ChildProfile) -> ChildRecommendation? {
+        recommend(signals: signals(for: day), date: day.date, child: child)
+    }
+
+    public func recommend(signals: DaySignals, date: Date, child: ChildProfile) -> ChildRecommendation? {
+        let ws = signals.windows
+        guard !ws.isEmpty else { return nil }
+
+        // Per-child probabilities.
+        let shift = child.wetness.logOddsShift(config: config)
+        let pAbove = ws.map(\.probabilityWetFromAbove)
+        let pGround = ws.map { Physics.logistic(Physics.logit($0.probabilityWetGround) + shift) }
+        let pWindow = zip(pAbove, pGround).map { 1 - (1 - $0) * (1 - $1) }
+        let pDay = SignalAnalyzer(config: config).combineCorrelated(pWindow, independence: 0.5)
+        let pAboveDay = 1 - pAbove.reduce(1) { $0 * (1 - $1) }
+        let pGroundDay = 1 - pGround.reduce(1) { $0 * (1 - $1) }
+
+        let mu = child.offsetMean
+        let sigma = (pow(child.offsetSD, 2) + pow(config.forecastTemperatureSD, 2)).squareRoot()
+        let feelsMin = ws.map(\.feelsLike).min()!
+        let eMin = feelsMin + mu
+        let candidates: [Outerwear] = Outerwear.allCases
+
+        // Scenarios: offset/forecast error (Gauss–Hermite) × day wet or dry.
+        struct Scenario { var weight: Double; var theta: Double; var wet: Bool }
+        var scenarios: [Scenario] = []
+        for (x, w) in zip(Self.ghNodes, Self.ghWeights) {
+            let theta = mu + 2.0.squareRoot() * sigma * x
+            scenarios.append(Scenario(weight: w * pDay, theta: theta, wet: true))
+            scenarios.append(Scenario(weight: w * (1 - pDay), theta: theta, wet: false))
+        }
+        func windowCost(_ o: Outerwear, _ i: Int, theta: Double, wet: Bool) -> Double {
+            let e = ws[i].feelsLike + theta
+            var c = thermalCost(o, effective: e)
+            if wet && !o.isWaterproof && pDay > 0 {
+                c += config.overallWetFromAboveCost * min(1, pAbove[i] / pDay)
+                c += config.overallWetGroundCost * min(1, pGround[i] / pDay)
+            }
+            return c
+        }
+        func dayCost(_ o: Outerwear, _ s: Scenario) -> Double {
+            ws.indices.reduce(0) { $0 + windowCost(o, $1, theta: s.theta, wet: s.wet) }
+        }
+        func expected(_ o: Outerwear, windows: [Int]? = nil) -> Double {
+            scenarios.reduce(0) { acc, s in
+                acc + s.weight * (windows ?? Array(ws.indices)).reduce(0) { $0 + windowCost(o, $1, theta: s.theta, wet: s.wet) }
+            }
+        }
+        var share: [Outerwear: Double] = [:]
+        for s in scenarios {
+            let best = candidates.min { dayCost($0, s) < dayCost($1, s) }!
+            share[best, default: 0] += s.weight
+        }
+        let ranked = candidates.sorted { expected($0) < expected($1) }
+
+        // The explicit rules come first; expected cost decides in between.
+        let anyWetGround = ws.contains { $0.ground.isWet }
+        let liquidFalling = ws.contains { $0.probabilityWetFromAbove >= config.wetDecisionThreshold }
+        let warmestAir = ws.map(\.maxTemperature).max()! + mu
+        let snowOrNothing = ws.allSatisfy { $0.expectedPrecipitationMM < 0.1 || $0.probabilityLiquid < 0.3 }
+        let zone: DecisionZone
+        var outerwear: Outerwear
+        if liquidFalling || anyWetGround || pDay >= config.wetDecisionThreshold {
+            zone = .wet
+            outerwear = eMin >= config.unlinedRainGearFrom ? .rainGear : .linedRainGear
+        } else if warmestAir <= config.winterOverallAtOrBelow, pDay <= config.dryDecisionThreshold, snowOrNothing {
+            zone = .winter
+            outerwear = .winterOverall
+        } else {
+            zone = .inBetween
+            outerwear = ranked[0]
+        }
+
+        // Is a lunchtime change clearly better?
+        var changeTo: Outerwear?
+        if ws.count >= 2 {
+            let firstIdx = [0], restIdx = Array(ws.indices.dropFirst())
+            let bestFirst = candidates.min { expected($0, windows: firstIdx) < expected($1, windows: firstIdx) }!
+            let bestRest = candidates.min { expected($0, windows: restIdx) < expected($1, windows: restIdx) }!
+            if bestFirst != bestRest {
+                let gain = expected(outerwear) - expected(bestFirst, windows: firstIdx) - expected(bestRest, windows: restIdx)
+                // Allowed when undecided, or when it's wet but the morning itself is dry.
+                let morningDry = pWindow[0] < config.dryLayerIfWetAbove && !ws[0].ground.isWet
+                if gain >= config.lunchSwapMinGain && (zone == .inBetween || (zone == .wet && morningDry)) {
+                    outerwear = bestFirst
+                    changeTo = bestRest
+                }
+            }
+        }
+
+        var outerWhy: [Reason] = []
+        var layersWhy: [Reason] = []
+        var packWhy: [Reason] = []
+
+        // Owned clothes: fall back to the cheapest owned alternative.
+        if !child.owns(.outerwear(outerwear)) {
+            let fallback = ranked.first { child.owns(.outerwear($0)) }
+            outerWhy.append(.notOwned(wanted: .outerwear(outerwear), using: fallback.map { .outerwear($0) }))
+            if let fallback { outerwear = fallback }
+        }
+        if let c = changeTo, !child.owns(.outerwear(c)) { changeTo = nil }
+
+        let confidence = share[outerwear, default: 0]
+        // "The other set" means the other *kind*: waterproof vs winter overall.
+        let alternative = changeTo ?? ranked.first { o in
+            o.isWaterproof != outerwear.isWaterproof && child.owns(.outerwear(o))
+                && (o != .rainGear || eMin >= config.unlinedRainGearFrom - 2)
+        }
+        let altShare = alternative.map { share[$0, default: 0] } ?? 0
+        let packOther = alternative != nil && (zone == .inBetween || changeTo != nil || altShare >= config.packOtherScenarioShare)
+
+        // Why: outerwear.
+        let morning = ws.first!, afternoon = ws.last!
+        for (i, w) in ws.enumerated() where pAbove[i] >= 0.25 {
+            outerWhy.append(.wetFromAbove(window: w.window, probability: pAbove[i], millimetres: w.expectedPrecipitationMM, type: w.dominantType))
+        }
+        if let w = ws.first(where: { $0.dominantType == .wetSnow || ($0.probabilityLiquid < 0.6 && $0.probabilityLiquid > 0.15 && $0.expectedPrecipitationMM >= 0.1) }) {
+            outerWhy.append(.wetSnow(temperature: w.meanTemperature, wetBulb: w.minWetBulb))
+        }
+        for w in ws where w.ground.isWet {
+            outerWhy.append(.wetGround(window: w.window, state: w.ground, maxTemperature: w.maxTemperature,
+                                       recentRainMM: w.antecedentRainMM, recentSnowMM: w.antecedentSnowMM))
+        }
+        if signals.crossesZero && ws.count >= 2 && afternoon.meanTemperature > morning.meanTemperature {
+            outerWhy.append(.thaw(from: morning.minTemperature, to: afternoon.maxTemperature))
+        }
+        if ws.contains(where: \.icy) { outerWhy.append(.icy) }
+        if zone == .winter {
+            outerWhy.append(.coldAndDry(maxTemperature: ws.map(\.maxTemperature).max()!))
+            if ws.contains(where: \.snowOnGround) { outerWhy.append(.snowOnGround) } else { outerWhy.append(.frozenGround(maxTemperature: ws.map(\.maxTemperature).max()!)) }
+        }
+        let windiest = ws.min { ($0.feelsLike - $0.minTemperature) < ($1.feelsLike - $1.minTemperature) }!
+        let strongWind = ws.contains(where: \.strongWind)
+        if strongWind { outerWhy.append(.windChill(air: windiest.minTemperature, feelsLike: windiest.feelsLike)) }
+        if outerwear == .winterOverall && eMin > config.winterOverallWarmFrom + 1 {
+            outerWhy.append(.tooWarmForOverall(temperature: ws.map(\.maxTemperature).max()!))
+        }
+        if let c = changeTo { outerWhy.append(.changeAtLunch(from: outerwear, to: c)) }
+        if zone == .inBetween, let alt = alternative { outerWhy.append(.uncertain(confidence: confidence, alternative: alt)) }
+        if abs(mu) >= 0.5 { outerWhy.append(.childOffset(offset: mu)) }
+        if !signals.hasRecentObservations { outerWhy.append(.noRecentObservations) }
+
+        // Layers.
+        let base: BaseLayer = (outerwear == .linedRainGear || eMin < config.woolBaseBelow) ? .wool : .none
+        if outerwear == .linedRainGear { layersWhy.append(.woolUnderRainGear) }
+        var mid: MidLayer
+        switch outerwear {
+        case .linedRainGear: mid = eMin < config.linedRainGearThickMidBelow ? .thickWool : .fleece
+        case .winterOverall: mid = eMin < config.overallThickMidBelow ? .thickWool : (eMin < config.overallFleeceBelow ? .fleece : .none)
+        case .rainGear: mid = eMin < config.unlinedRainGearFleeceBelow ? .fleece : .none
+        }
+        if strongWind {
+            mid = mid.warmer
+            layersWhy.append(.windChill(air: windiest.minTemperature, feelsLike: windiest.feelsLike))
+        }
+        let snowy = ws.contains { $0.ground == .snowCovered }
+        let hat: Hat = (eMin < config.thickHatBelow || strongWind) ? .thick : (eMin < config.thinHatBelow ? .thin : .none)
+        let mittens: Mittens
+        if eMin <= config.woolMittensBelow || (snowy && eMin < 0 && pDay < config.wetDecisionThreshold) {
+            mittens = .woolPlusWaterproof
+        } else if eMin < config.mittensBelow || pDay >= config.wetDecisionThreshold {
+            mittens = .linedWaterproof
+        } else {
+            mittens = .none
+        }
+        let boots: Boots
+        if outerwear == .winterOverall && (eMin <= config.winterBootsAtOrBelow || snowy) && pGroundDay < 0.5 {
+            boots = .winterBoots
+        } else if eMin < config.linedBootsBelow {
+            boots = .linedRubberBoots
+        } else {
+            boots = .rubberBoots
+        }
+        if eMin < 0 { layersWhy.append(.cold(feelsLike: eMin)) }
+        let (fMid, fHat, fMittens, fBoots) = substitute(child: child, mid: mid, hat: hat, mittens: mittens, boots: boots, why: &layersWhy)
+
+        // Pack list.
+        var pack: [PackItem] = []
+        if packOther, let alt = alternative { pack.append(.otherOuterwear); packWhy.append(.packOther(alt)) }
+        if fMittens != .none || eMin < config.mittensBelow { pack.append(.spareMittens); packWhy.append(.spareMittens) }
+        pack.append(eMin < 5 ? .spareWoolSocks : .spareSocks)
+        if pDay >= config.dryLayerIfWetAbove || ws.contains(where: { $0.ground.isWet }) {
+            pack.append(.dryLayer)
+            packWhy.append(.dryLayer(probability: pDay))
+        }
+        if pDay >= config.wetDecisionThreshold && eMin < 3 { pack.append(.spareHat) }
+
+        let margin = comfortMargin(outerwear, effective: feelsMin + child.baseOffset)
+        let exposure = DayExposure(date: date, outerwear: outerwear, comfortMargin: margin,
+                                   coldestFeelsLike: feelsMin, warmestTemperature: ws.map(\.maxTemperature).max()!,
+                                   probabilityWet: pDay)
+
+        return ChildRecommendation(
+            childID: child.id, childName: child.name, zone: zone, outerwear: outerwear, confidence: confidence,
+            alternative: alternative, packOther: packOther, changeAtLunchTo: changeTo,
+            base: base, mid: fMid, hat: fHat, mittens: fMittens, boots: fBoots, pack: pack,
+            outerwearWhy: outerWhy, layersWhy: layersWhy, packWhy: packWhy,
+            probabilityWetFromAbove: pAboveDay, probabilityWetGround: pGroundDay, probabilityWet: pDay,
+            exposure: exposure)
+    }
+
+    // MARK: Costs
+
+    /// Thermal discomfort (points) of an outerwear at an effective temperature, layers adapted.
+    func thermalCost(_ o: Outerwear, effective e: Double) -> Double {
+        let c = config
+        switch o {
+        case .winterOverall:
+            return max(0, e - c.winterOverallWarmFrom) * c.winterOverallWarmCostPerDegree
+        case .linedRainGear:
+            let cool = max(0, min(c.linedRainGearCoolFrom - e, c.linedRainGearCoolFrom - c.linedRainGearColdFrom)) * c.linedRainGearCoolCostPerDegree
+            let cold = max(0, c.linedRainGearColdFrom - e) * c.linedRainGearColdCostPerDegree
+            let warm = max(0, e - c.linedRainGearWarmFrom) * c.warmCostPerDegree
+            return cool + cold + warm
+        case .rainGear:
+            return max(0, c.unlinedRainGearFrom - e) * c.unlinedRainGearCoolCostPerDegree
+        }
+    }
+
+    /// Signed distance (°C) from the outerwear's comfort band: + too warm, − too cold.
+    func comfortMargin(_ o: Outerwear, effective e: Double) -> Double {
+        let c = config
+        switch o {
+        case .winterOverall: return max(0, e - c.winterOverallWarmFrom)
+        case .linedRainGear: return e < c.linedRainGearCoolFrom ? e - c.linedRainGearCoolFrom : max(0, e - c.linedRainGearWarmFrom)
+        case .rainGear: return min(0, e - c.unlinedRainGearFrom)
+        }
+    }
+
+    func substitute(child: ChildProfile, mid: MidLayer, hat: Hat, mittens: Mittens, boots: Boots,
+                    why: inout [Reason]) -> (MidLayer, Hat, Mittens, Boots) {
+        func pick<T>(_ wanted: T, _ order: [T], _ g: (T) -> Garment) -> T {
+            if child.owns(g(wanted)) { return wanted }
+            let using = order.first { child.owns(g($0)) }
+            why.append(.notOwned(wanted: g(wanted), using: using.map(g)))
+            return using ?? wanted
+        }
+        let m = mid == .none ? mid : pick(mid, mid == .thickWool ? [.fleece] : [.thickWool], { .mid($0) })
+        let h = hat == .none ? hat : pick(hat, hat == .thick ? [.thin] : [.thick], { .hat($0) })
+        let mt = mittens == .none ? mittens : pick(mittens, mittens == .woolPlusWaterproof ? [.linedWaterproof] : [.woolPlusWaterproof], { .mittens($0) })
+        let bootOrder: [Boots] = switch boots {
+        case .winterBoots: [.linedRubberBoots, .rubberBoots]
+        case .linedRubberBoots: [.winterBoots, .rubberBoots]
+        case .rubberBoots: [.linedRubberBoots, .winterBoots]
+        }
+        let b = pick(boots, bootOrder, { .boots($0) })
+        return (m, h, mt, b)
+    }
+}
