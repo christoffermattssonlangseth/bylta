@@ -13,31 +13,38 @@ struct ChildCard: View {
     #else
     @State private var showWhy = false
     #endif
+    @State private var showDetail = false
+
+    private var explain: Explainer { Explainer(rec: rec, formatter: formatter) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Who + the decision
+            // Who + the decision. Tapping the header opens the full explanation.
             HStack(alignment: .center, spacing: 12) {
-                Image(systemName: Look.symbol(rec.outerwear))
-                    .font(.system(size: 20, weight: .semibold))
-                    .symbolEffect(.bounce, value: rec.outerwear)
-                    .frame(width: 46, height: 46)
-                    .background(Look.gradient(rec.outerwear), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(rec.childName).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
-                        ZoneBadge(zone: rec.zone)
+                Button { showDetail = true } label: {
+                    HStack(spacing: 12) {
+                        OutfitTile(outerwear: rec.outerwear, size: 46)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(rec.childName).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.65))
+                            Text(formatter.name(rec.outerwear))
+                                .font(.system(.headline, design: .rounded).weight(.bold))
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                        }
                     }
-                    Text(formatter.name(rec.outerwear))
-                        .font(.system(.headline, design: .rounded).weight(.bold))
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    HStack(spacing: 5) {
-                        RiskChip(icon: "cloud.rain.fill", value: rec.probabilityWetFromAbove)
-                        RiskChip(icon: "drop.triangle.fill", value: rec.probabilityWetGround)
-                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 Spacer(minLength: 0)
-                ConfidenceRing(value: rec.confidence, accent: accent)
+                Button { showDetail = true } label: {
+                    ConfidenceRing(value: rec.confidence, accent: accent)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Visa varför"))
+            }
+            HStack(spacing: 5) {
+                InfoChip(text: explain.zone) { ZoneBadge(zone: rec.zone) }
+                InfoChip(text: explain.wetFromAbove) { RiskChip(icon: "cloud.rain.fill", value: rec.probabilityWetFromAbove) }
+                InfoChip(text: explain.wetGround) { RiskChip(icon: "drop.triangle.fill", value: rec.probabilityWetGround) }
             }
 
             if let next = rec.changeAtLunchTo {
@@ -50,31 +57,57 @@ struct ChildCard: View {
                 .background(accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
-            // What to wear
+            // What to wear: every item explains itself on tap.
             FlowLayout(spacing: 6) {
                 ForEach(clothes, id: \.label) { item in
-                    HStack(spacing: 5) {
-                        Text(item.emoji).font(.footnote)
-                        Text(item.label).font(.caption.weight(.medium))
+                    InfoChip(text: item.why) {
+                        HStack(spacing: 5) {
+                            Text(item.emoji).font(.footnote)
+                            Text(item.label).font(.caption.weight(.medium))
+                        }
+                        .padding(.horizontal, 9).padding(.vertical, 6)
+                        .background(.white.opacity(0.07), in: Capsule())
                     }
-                    .padding(.horizontal, 9).padding(.vertical, 6)
-                    .background(.white.opacity(0.07), in: Capsule())
+                }
+            }
+
+            // The backup outfit is its own row, with the chance it's needed.
+            if rec.packOther, rec.changeAtLunchTo == nil, let alt = rec.alternative {
+                InfoChip(text: explain.backup(alt)) {
+                    HStack(spacing: 10) {
+                        OutfitTile(outerwear: alt, size: 30)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Reserv i väskan").font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
+                            Text(formatter.name(alt)).font(.footnote.weight(.semibold))
+                        }
+                        Spacer(minLength: 4)
+                        Text("\(Look.pct(rec.scenarioShares[alt] ?? 0)) chans att den behövs")
+                            .font(.caption2).foregroundStyle(.white.opacity(0.65))
+                            .multilineTextAlignment(.trailing)
+                        Image(systemName: "info.circle").font(.caption).foregroundStyle(.white.opacity(0.5))
+                    }
+                    .padding(10)
+                    .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(accent.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                 }
             }
 
             // In the bag
-            if !rec.pack.isEmpty {
+            let bag = rec.pack.filter { $0 != .otherOuterwear }
+            if !bag.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("I väskan", systemImage: "backpack.fill")
                         .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
                     FlowLayout(spacing: 6) {
-                        ForEach(rec.pack, id: \.self) { p in
-                            HStack(spacing: 6) {
-                                Text(Look.emoji(p)).font(.footnote)
-                                Text(formatter.name(p, other: rec.alternative)).font(.caption.weight(.medium))
+                        ForEach(bag, id: \.self) { p in
+                            InfoChip(text: explain.pack(p)) {
+                                HStack(spacing: 6) {
+                                    Text(Look.emoji(p)).font(.footnote)
+                                    Text(formatter.name(p, other: rec.alternative)).font(.caption.weight(.medium))
+                                }
+                                .padding(.horizontal, 9).padding(.vertical, 6)
+                                .background(.white.opacity(0.07), in: Capsule())
                             }
-                            .padding(.horizontal, 9).padding(.vertical, 6)
-                            .background(p == .otherOuterwear ? accent.opacity(0.18) : .white.opacity(0.07), in: Capsule())
                         }
                     }
                 }
@@ -106,6 +139,9 @@ struct ChildCard: View {
                 }
             }
             if showWhy {
+                Text(explain.decision).font(.footnote).foregroundStyle(.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
                 DecisionPosterior(shares: rec.scenarioShares, chosen: rec.outerwear, accent: accent, formatter: formatter)
                     .transition(.opacity)
                 VStack(alignment: .leading, spacing: 6) {
@@ -123,21 +159,191 @@ struct ChildCard: View {
         .foregroundStyle(.white)
         .padding(14)
         .glassCard(radius: 24)
+        .sheet(isPresented: $showDetail) {
+            ChildDetailSheet(rec: rec, formatter: formatter, accent: accent, reasons: reasons)
+                .presentationDetents([.medium, .large])
+                .presentationCornerRadius(32)
+        }
     }
 
-    private var clothes: [(emoji: String, label: String)] {
-        var out: [(String, String)] = []
-        if let s = formatter.name(rec.base) { out.append((Look.emoji(rec.base), s)) }
-        if let s = formatter.name(rec.mid) { out.append((Look.emoji(rec.mid), s)) }
-        if let s = formatter.name(rec.hat) { out.append((Look.emoji(rec.hat), s)) }
-        if let s = formatter.name(rec.mittens) { out.append((Look.emoji(rec.mittens), s)) }
-        out.append((Look.emoji(rec.boots), formatter.name(rec.boots)))
+    private var clothes: [(emoji: String, label: String, why: String)] {
+        var out: [(String, String, String)] = []
+        if let s = formatter.name(rec.base) { out.append((Look.emoji(rec.base), s, explain.base)) }
+        if let s = formatter.name(rec.mid) { out.append((Look.emoji(rec.mid), s, explain.mid)) }
+        if let s = formatter.name(rec.hat) { out.append((Look.emoji(rec.hat), s, explain.hat)) }
+        if let s = formatter.name(rec.mittens) { out.append((Look.emoji(rec.mittens), s, explain.mittens)) }
+        out.append((Look.emoji(rec.boots), formatter.name(rec.boots), explain.boots))
         return out
     }
 
     private var reasons: [String] {
         var seen = Set<String>()
         return (rec.outerwearWhy + rec.layersWhy + rec.packWhy).map(formatter.text).filter { seen.insert($0).inserted }
+    }
+}
+
+// MARK: - Tap-to-explain
+
+/// Wraps any view so a tap shows a short explanation in a popover.
+struct InfoChip<Content: View>: View {
+    let text: String
+    @ViewBuilder let content: () -> Content
+    @State private var shown = false
+
+    var body: some View {
+        Button { shown = true } label: { content().contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+            .popover(isPresented: $shown, arrowEdge: .top) {
+                Text(text)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 300, alignment: .leading)
+                    .padding(16)
+                    .presentationCompactAdaptation(.popover)
+            }
+            .sensoryFeedback(.selection, trigger: shown)
+    }
+}
+
+struct OutfitTile: View {
+    let outerwear: Outerwear
+    let size: CGFloat
+    var body: some View {
+        Image(systemName: Look.symbol(outerwear))
+            .font(.system(size: size * 0.43, weight: .semibold))
+            .symbolEffect(.bounce, value: outerwear)
+            .frame(width: size, height: size)
+            .background(Look.gradient(outerwear), in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+    }
+}
+
+/// Plain-language explanations built from the recommendation's own numbers.
+struct Explainer {
+    let rec: ChildRecommendation
+    let formatter: ReasonFormatter
+
+    private var feels: String { formatter.temp(rec.exposure.coldestFeelsLike) }
+    private func pct(_ p: Double) -> String { Look.pct(p) }
+
+    var zone: String {
+        switch rec.zone {
+        case .wet: String(localized: "Blött: regn, snöblandat eller slask under utetiderna, så det blir galonkläder.")
+        case .winter: String(localized: "Vinter: kallt och torrt hela dagen, så det blir vinteroverall.")
+        case .inBetween: String(localized: "Gränsfall runt noll: Bylta väger plaggen mot varandra och packar alltid det andra setet.")
+        case .mild: String(localized: "Milt: lättare kläder vägs mot varandra. Det andra setet packas bara om vädret kan slå om.")
+        }
+    }
+
+    var wetFromAbove: String {
+        rec.probabilityWetFromAbove < 0.01
+            ? String(localized: "Ingen nederbörd som blöter väntas under utetiderna.")
+            : String(localized: "\(pct(rec.probabilityWetFromAbove)) risk att bli blöt av regn, blötsnö eller snöblandat under utetiderna. SMHI, Yr och Open-Meteo vägda tillsammans.")
+    }
+
+    var wetGround: String {
+        String(localized: "\(pct(rec.probabilityWetGround)) risk för blöt eller slaskig mark: från senaste dygnets regn, tö och smältande snö, justerat för hur ofta just \(rec.childName) brukar bli blöt.")
+    }
+
+    var decision: String {
+        let best = rec.scenarioShares.max { $0.value < $1.value }
+        if let best, best.key != rec.outerwear, best.value > rec.confidence {
+            return String(localized: "\(formatter.name(best.key)) är bäst i \(pct(best.value)) av scenarierna, men \(formatter.name(rec.outerwear).lowercased()) ger minst obehag i snitt: när den är fel är den mindre fel. Därför ligger det andra setet i väskan.")
+        }
+        if rec.confidence >= 0.8 {
+            return String(localized: "Ett klart val: \(formatter.name(rec.outerwear).lowercased()) är bäst i \(pct(rec.confidence)) av de möjliga utfallen.")
+        }
+        return String(localized: "\(formatter.name(rec.outerwear)) är bäst i \(pct(rec.confidence)) av de möjliga utfallen. Osäkerheten kommer från prognosen och från hur varmt \(rec.childName) brukar gå.")
+    }
+
+    func backup(_ alt: Outerwear) -> String {
+        String(localized: "\(formatter.name(alt)) är det bästa valet i \(pct(rec.scenarioShares[alt] ?? 0)) av scenarierna idag. Packa den så att pedagogerna kan byta om vädret slår om.")
+    }
+
+    var base: String {
+        rec.outerwear == .linedRainGear || rec.outerwear == .rainGear
+            ? String(localized: "Galon andas inte. Ull närmast kroppen håller värmen även när den blir fuktig.")
+            : String(localized: "Ull värmer även när den blir fuktig. Känns som \(feels) som kallast.")
+    }
+    var mid: String { String(localized: "Ett extra lager för värmen: känns som \(feels) som kallast under utetiderna.") }
+    var hat: String {
+        switch rec.hat {
+        case .sun: String(localized: "Sol och UV-säsong: solhatt.")
+        case .thick: String(localized: "Kallt eller blåsigt (känns som \(feels)): tjock mössa.")
+        default: String(localized: "Känns som \(feels): en tunn mössa räcker.")
+        }
+    }
+    var mittens: String {
+        switch rec.mittens {
+        case .woolPlusWaterproof: String(localized: "Kallt (känns som \(feels)): ullvantar under skalvantar.")
+        case .thin: String(localized: "Svalt men torrt: tunna vantar räcker.")
+        default: String(localized: "Vattentäta och fodrade: vantarna blir blöta först av allt.")
+        }
+    }
+    var boots: String {
+        switch rec.boots {
+        case .winterBoots: String(localized: "Kallt och torrt eller snö på marken: vinterkängor.")
+        case .linedRubberBoots: String(localized: "Fodrade stövlar: varma och vattentäta när det är runt noll.")
+        case .rubberBoots: String(localized: "Gummistövlar för vattenpölar och blöt mark.")
+        case .sneakers: String(localized: "Torrt och milt: gympaskor.")
+        case .sandals: String(localized: "Varmt och torrt: sandaler.")
+        }
+    }
+
+    func pack(_ p: PackItem) -> String {
+        switch p {
+        case .spareMittens: String(localized: "Vantar blir alltid blöta. Ett extra par gör eftermiddagen varm.")
+        case .spareSocks, .spareWoolSocks: String(localized: "Blöta strumpor är det som fryser först.")
+        case .dryLayer: String(localized: "\(pct(rec.probabilityWet)) risk att bli blöt idag: ett torrt ombyte.")
+        case .spareHat: String(localized: "En blöt mössa ger ett kallt huvud.")
+        case .sunscreen: String(localized: "Sol och UV-säsong.")
+        case .waterBottle: String(localized: "Varmt idag: vatten.")
+        case .otherOuterwear: rec.alternative.map(backup) ?? ""
+        }
+    }
+}
+
+/// Full explanation for one child, opened from the card header or the ring.
+private struct ChildDetailSheet: View {
+    let rec: ChildRecommendation
+    let formatter: ReasonFormatter
+    let accent: Color
+    let reasons: [String]
+
+    var body: some View {
+        let explain = Explainer(rec: rec, formatter: formatter)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 14) {
+                    OutfitTile(outerwear: rec.outerwear, size: 56)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(rec.childName).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(formatter.name(rec.outerwear)).font(.system(.title2, design: .rounded).weight(.bold))
+                    }
+                    Spacer()
+                    ConfidenceRing(value: rec.confidence, accent: accent)
+                }
+                Text(explain.decision).font(.callout)
+                DecisionPosterior(shares: rec.scenarioShares, chosen: rec.outerwear, accent: accent, formatter: formatter)
+                VStack(alignment: .leading, spacing: 10) {
+                    Label(explain.wetFromAbove, systemImage: "cloud.rain.fill")
+                    Label(explain.wetGround, systemImage: "drop.triangle.fill")
+                    Label(explain.zone, systemImage: "circle.lefthalf.filled")
+                }
+                .font(.footnote)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Varför").font(.headline)
+                    ForEach(Array(reasons.enumerated()), id: \.offset) { _, text in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Circle().fill(accent).frame(width: 5, height: 5)
+                            Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+            .padding(22)
+        }
+        .presentationBackground(.ultraThinMaterial)
+        .environment(\.colorScheme, .dark)
     }
 }
 

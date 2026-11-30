@@ -169,8 +169,10 @@ public struct RecommendationEngine: Sendable {
         }
         let altShare = alternative.map { share[$0, default: 0] } ?? 0
         let warmRainDay = zone == .mild && pDay >= config.wetDecisionThreshold && !outerwear.isWaterproof
+        // Borderline days pack the other set unless the model is all but certain; other days only when it's a real contender.
         let packOther = alternative != nil
-            && (zone == .inBetween || changeTo != nil || warmRainDay || altShare >= config.packOtherScenarioShare)
+            && ((zone == .inBetween && altShare >= config.packOtherBorderlineShare) || changeTo != nil || warmRainDay
+                || altShare >= config.packOtherScenarioShare)
 
         // Why: outerwear.
         let morning = ws.first!, afternoon = ws.last!

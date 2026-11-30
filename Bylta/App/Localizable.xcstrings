@@ -2,6 +2,46 @@
   "sourceLanguage": "sv",
   "version": "1.0",
   "strings": {
+    "%@ chans att den behövs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ chance it's needed"
+          }
+        }
+      }
+    },
+    "%@ risk att bli blöt av regn, blötsnö eller snöblandat under utetiderna. SMHI, Yr och Open-Meteo vägda tillsammans.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ chance of getting wet from rain, wet snow or sleet during outdoor time. SMHI, Yr and Open-Meteo weighed together."
+          }
+        }
+      }
+    },
+    "%@ risk att bli blöt idag: ett torrt ombyte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ chance of getting wet today: a dry change."
+          }
+        }
+      }
+    },
+    "%@ risk för blöt eller slaskig mark: från senaste dygnets regn, tö och smältande snö, justerat för hur ofta just %@ brukar bli blöt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ chance of wet or slushy ground: from the last day's rain, thaw and melting snow, adjusted for how often %@ tends to get wet."
+          }
+        }
+      }
+    },
     "%@ · %@ · %@": {
       "localizations": {
         "en": {
@@ -18,6 +58,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · feels %@"
+          }
+        }
+      }
+    },
+    "%@ är bäst i %@ av de möjliga utfallen. Osäkerheten kommer från prognosen och från hur varmt %@ brukar gå.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is best in %@ of the possible outcomes. The uncertainty comes from the forecast and from how warm %@ tends to run."
+          }
+        }
+      }
+    },
+    "%@ är bäst i %@ av scenarierna, men %@ ger minst obehag i snitt: när den är fel är den mindre fel. Därför ligger det andra setet i väskan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is best in %@ of the scenarios, but %@ gives the least discomfort on average: when it's wrong, it's less wrong. That's why the other set goes in the bag."
+          }
+        }
+      }
+    },
+    "%@ är det bästa valet i %@ av scenarierna idag. Packa den så att pedagogerna kan byta om vädret slår om.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is the best choice in %@ of today's scenarios. Pack it so the teachers can switch if the weather turns."
           }
         }
       }
@@ -232,12 +302,32 @@
         }
       }
     },
+    "Blöta strumpor är det som fryser först.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wet socks are what gets cold first."
+          }
+        }
+      }
+    },
     "Blött": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Wet"
+          }
+        }
+      }
+    },
+    "Blött: regn, snöblandat eller slask under utetiderna, så det blir galonkläder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wet: rain, sleet or slush during outdoor time, so it's rain gear."
           }
         }
       }
@@ -392,6 +482,36 @@
         }
       }
     },
+    "En blöt mössa ger ett kallt huvud.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wet hat means a cold head."
+          }
+        }
+      }
+    },
+    "Ett extra lager för värmen: känns som %@ som kallast under utetiderna.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An extra layer for warmth: feels like %@ at the coldest during outdoor time."
+          }
+        }
+      }
+    },
+    "Ett klart val: %@ är bäst i %@ av de möjliga utfallen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A clear choice: %@ is best in %@ of the possible outcomes."
+          }
+        }
+      }
+    },
     "Familj": {
       "localizations": {
         "en": {
@@ -438,6 +558,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shifts every temperature threshold for this child."
+          }
+        }
+      }
+    },
+    "Fodrade stövlar: varma och vattentäta när det är runt noll.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lined boots: warm and waterproof around zero."
           }
         }
       }
@@ -512,12 +642,42 @@
         }
       }
     },
+    "Galon andas inte. Ull närmast kroppen håller värmen även när den blir fuktig.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rain gear doesn't breathe. Wool next to the skin stays warm even when damp."
+          }
+        }
+      }
+    },
     "Gränsfall": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Borderline"
+          }
+        }
+      }
+    },
+    "Gränsfall runt noll: Bylta väger plaggen mot varandra och packar alltid det andra setet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borderline around zero: Bylta weighs the outfits against each other and always packs the other set."
+          }
+        }
+      }
+    },
+    "Gummistövlar för vattenpölar och blöt mark.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rubber boots for puddles and wet ground."
           }
         }
       }
@@ -722,6 +882,16 @@
         }
       }
     },
+    "Ingen nederbörd som blöter väntas under utetiderna.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No wetting precipitation expected during outdoor time."
+          }
+        }
+      }
+    },
     "Ingen prognos för %@": {
       "localizations": {
         "en": {
@@ -782,6 +952,36 @@
         }
       }
     },
+    "Kallt (känns som %@): ullvantar under skalvantar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cold (feels like %@): wool mittens under waterproof shells."
+          }
+        }
+      }
+    },
+    "Kallt eller blåsigt (känns som %@): tjock mössa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cold or windy (feels like %@): thick hat."
+          }
+        }
+      }
+    },
+    "Kallt och torrt eller snö på marken: vinterkängor.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cold and dry, or snow on the ground: winter boots."
+          }
+        }
+      }
+    },
     "Klar": {
       "localizations": {
         "en": {
@@ -798,6 +998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't fetch the forecast. Showing the last saved one."
+          }
+        }
+      }
+    },
+    "Känns som %@: en tunn mössa räcker.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feels like %@: a thin hat is enough."
           }
         }
       }
@@ -898,6 +1108,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mild"
+          }
+        }
+      }
+    },
+    "Milt: lättare kläder vägs mot varandra. Det andra setet packas bara om vädret kan slå om.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mild: lighter clothes are weighed against each other. The other set is only packed if the weather could turn."
           }
         }
       }
@@ -1062,6 +1282,16 @@
         }
       }
     },
+    "Reserv i väskan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup in the bag"
+          }
+        }
+      }
+    },
     "Ringen på kortet är posteriorsannolikheten att valet är bäst. Under Varför? syns hela fördelningen.": {
       "localizations": {
         "en": {
@@ -1122,6 +1352,26 @@
         }
       }
     },
+    "Sol och UV-säsong.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sun and UV season."
+          }
+        }
+      }
+    },
+    "Sol och UV-säsong: solhatt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sun and UV season: sun hat."
+          }
+        }
+      }
+    },
     "Som de flesta": {
       "localizations": {
         "en": {
@@ -1142,6 +1392,16 @@
         }
       }
     },
+    "Svalt men torrt: tunna vantar räcker.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cool but dry: thin gloves are enough."
+          }
+        }
+      }
+    },
     "Synkad": {
       "localizations": {
         "en": {
@@ -1158,6 +1418,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Temperature"
+          }
+        }
+      }
+    },
+    "Torrt och milt: gympaskor.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dry and mild: trainers."
+          }
+        }
+      }
+    },
+    "Ull värmer även när den blir fuktig. Känns som %@ som kallast.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wool stays warm even when damp. Feels like %@ at the coldest."
           }
         }
       }
@@ -1192,6 +1472,26 @@
         }
       }
     },
+    "Vantar blir alltid blöta. Ett extra par gör eftermiddagen varm.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittens always get wet. A spare pair keeps the afternoon warm."
+          }
+        }
+      }
+    },
+    "Varför": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why"
+          }
+        }
+      }
+    },
     "Varför?": {
       "localizations": {
         "en": {
@@ -1222,6 +1522,36 @@
         }
       }
     },
+    "Varmt idag: vatten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm today: water."
+          }
+        }
+      }
+    },
+    "Varmt och torrt: sandaler.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm and dry: sandals."
+          }
+        }
+      }
+    },
+    "Vattentäta och fodrade: vantarna blir blöta först av allt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waterproof and lined: mittens are the first thing to get wet."
+          }
+        }
+      }
+    },
     "Vem säger det?": {
       "localizations": {
         "en": {
@@ -1238,6 +1568,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Winter"
+          }
+        }
+      }
+    },
+    "Vinter: kallt och torrt hela dagen, så det blir vinteroverall.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winter: cold and dry all day, so it's the winter overall."
+          }
+        }
+      }
+    },
+    "Visa varför": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show why"
           }
         }
       }

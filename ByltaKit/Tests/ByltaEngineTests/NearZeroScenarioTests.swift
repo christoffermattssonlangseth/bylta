@@ -53,8 +53,9 @@ import Foundation
         #expect(r.zone == .inBetween, "−1 °C is above the −2 °C rule, so it is weighed")
         #expect(r.outerwear == .winterOverall, "wind chill pushes it well below zero")
         #expect(r.confidence > 0.8)
-        #expect(r.packOther, "in-between days always pack the other set")
         #expect(r.alternative == .linedRainGear)
+        // The backup is packed only if it has a real chance of being the better choice.
+        #expect(r.packOther == ((r.scenarioShares[.linedRainGear] ?? 0) >= RuleConfig.default.packOtherBorderlineShare))
         #expect(r.hat == .thick)
         #expect(r.mid >= .fleece, "strong wind bumps the mid layer")
         #expect(r.mittens == .woolPlusWaterproof)
@@ -224,6 +225,18 @@ import Foundation
         #expect(r.outerwear == .rainGear)
         #expect(r.boots == .rubberBoots)
         #expect(r.outerwearWhy.contains(.notOwned(wanted: .outerwear(.linedRainGear), using: .outerwear(.rainGear))))
+    }
+
+    @Test func backupIsOnlyPackedWhenItIsAContender() {
+        for t in stride(from: -3.0, through: 4.0, by: 0.5) {
+            let day = DayInput(date: local(2026, 12, 18, 7),
+                               forecast: forecastDay(2026, 12, 18) { _ in H(t: t, rh: 85, wind: 1) },
+                               recent: observedNight(2026, 12, 18) { _ in (t: t, mm: 0) })
+            let r = recommend(day)
+            if r.packOther, let alt = r.alternative, r.changeAtLunchTo == nil {
+                #expect((r.scenarioShares[alt] ?? 0) >= 0.05, "packed a backup with almost no chance at \(t) °C")
+            }
+        }
     }
 
     @Test func borderlineDayIsHonestAboutUncertainty() {

@@ -68,6 +68,8 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var overallWetGroundCost = 4.0
     /// The other set goes in the bag when its scenario share is at least this.
     public var packOtherScenarioShare = 0.25
+    /// On borderline days the other set is packed unless its share is below this (the model is all but certain).
+    public var packOtherBorderlineShare = 0.05
     /// Changing outerwear at lunch must save at least this much discomfort to be suggested.
     public var lunchSwapMinGain = 1.0
 
