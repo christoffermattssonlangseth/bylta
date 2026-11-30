@@ -235,6 +235,7 @@ import Foundation
         let day = DayInput(date: local(2026, 12, 15, 7), forecast: forecastDay(2026, 12, 15) { _ in H(t: 0.5, rh: 85, wind: 1) })
         let r = recommend(day)
         #expect(abs(r.scenarioShares.values.reduce(0, +) - 1) < 1e-9)
-        #expect(r.scenarioShares[r.outerwear] == r.confidence)
+        // Strictly cheapest implies good enough, so confidence is never below the chosen outfit's share.
+        #expect(r.confidence >= (r.scenarioShares[r.outerwear] ?? 0) - 1e-9)
     }
 }

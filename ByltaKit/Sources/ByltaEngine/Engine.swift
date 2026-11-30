@@ -12,7 +12,8 @@ public struct ChildRecommendation: Sendable, Codable, Equatable {
     public var childName: String
     public var zone: DecisionZone
     public var outerwear: Outerwear
-    /// Share of the scenarios (offset × forecast error × wet/dry day) in which this outerwear is the best choice.
+    /// P(this outerwear is good enough): the posterior weight of the scenarios (offset × forecast error × wet/dry day)
+    /// in which its regret against the best outfit is at most `RuleConfig.acceptableRegret`.
     public var confidence: Double
     public var alternative: Outerwear?
     public var packOther: Bool
@@ -34,7 +35,7 @@ public struct ChildRecommendation: Sendable, Codable, Equatable {
     /// Posterior over outfits: the share of scenarios in which each outerwear is the best choice.
     public var scenarioShares: [Outerwear: Double]
     /// P(the backup `alternative` is clearly better than `outerwear` today): the "chance it's needed".
-    /// PLACEHOLDER: currently the alternative's scenario share; the engine work replaces it.
+    /// The posterior weight of scenarios where the alternative costs more than `RuleConfig.acceptableRegret` less.
     public var backupNeed: Double
 }
 
@@ -163,19 +164,32 @@ public struct RecommendationEngine: Sendable {
         }
         if let c = changeTo, !child.owns(.outerwear(c)) { changeTo = nil }
 
-        let confidence = share[outerwear, default: 0]
         // "The other set" means the other *kind*: waterproof vs winter overall.
         let alternative = changeTo ?? ranked.first { o in
             o.isWaterproof != outerwear.isWaterproof && child.owns(.outerwear(o))
                 && (o != .rainGear || eMin >= config.unlinedRainGearFrom - 2)
                 && (o != .noJacket && o != .lightJacket || zone == .mild)
         }
-        let altShare = alternative.map { share[$0, default: 0] } ?? 0
+        // Confidence: P(the final choice is good enough), i.e. its regret against the
+        // best outfit in hindsight is within `acceptableRegret`.
+        // Backup need: P(the alternative is clearly better), i.e. it beats the choice by more than that.
+        // The events are disjoint: if the alternative wins by > ε, the choice's regret is > ε.
+        var confidence = 0.0
+        var backupNeed = 0.0
+        for s in scenarios {
+            let chosen = dayCost(outerwear, s)
+            let best = candidates.map { dayCost($0, s) }.min()!
+            if chosen - best <= config.acceptableRegret { confidence += s.weight }
+            if let alt = alternative, chosen - dayCost(alt, s) > config.acceptableRegret { backupNeed += s.weight }
+        }
+        // The quadrature weights sum to 1 only up to rounding.
+        confidence = min(1, confidence)
+        backupNeed = min(1 - confidence, backupNeed)
         let warmRainDay = zone == .mild && pDay >= config.wetDecisionThreshold && !outerwear.isWaterproof
         // Borderline days pack the other set unless the model is all but certain; other days only when it's a real contender.
         let packOther = alternative != nil
-            && ((zone == .inBetween && altShare >= config.packOtherBorderlineShare) || changeTo != nil || warmRainDay
-                || altShare >= config.packOtherScenarioShare)
+            && ((zone == .inBetween && backupNeed >= config.packOtherBorderlineShare) || changeTo != nil || warmRainDay
+                || backupNeed >= config.packOtherScenarioShare)
 
         // Why: outerwear.
         let morning = ws.first!, afternoon = ws.last!
@@ -293,7 +307,7 @@ public struct RecommendationEngine: Sendable {
             outerwearWhy: outerWhy, layersWhy: layersWhy, packWhy: packWhy,
             probabilityWetFromAbove: pAboveDay, probabilityWetGround: pGroundDay, probabilityWet: pDay,
             exposure: exposure, scenarioShares: share,
-            backupNeed: alternative.map { share[$0, default: 0] } ?? 0)
+            backupNeed: backupNeed)
     }
 
     // MARK: Costs

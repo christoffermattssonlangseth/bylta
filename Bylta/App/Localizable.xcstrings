@@ -2,12 +2,12 @@
   "sourceLanguage": "sv",
   "version": "1.0",
   "strings": {
-    "%@ chans att den behövs": {
+    "%@ chans att %@ räcker bra idag.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ chance it's needed"
+            "value": "%@ chance that %@ is good enough today."
           }
         }
       }
@@ -62,32 +62,22 @@
         }
       }
     },
-    "%@ är bäst i %@ av de möjliga utfallen. Osäkerheten kommer från prognosen och från hur varmt %@ brukar gå.": {
+    "%@ är klart bättre i %@ av scenarierna idag. Packa den så att pedagogerna kan byta om vädret slår om.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is best in %@ of the possible outcomes. The uncertainty comes from the forecast and from how warm %@ tends to run."
+            "value": "%@ is clearly better in %@ of today's scenarios. Pack it so the teachers can switch if the weather turns."
           }
         }
       }
     },
-    "%@ är bäst i %@ av scenarierna, men %@ ger minst obehag i snitt: när den är fel är den mindre fel. Därför ligger det andra setet i väskan.": {
+    "%@ är strikt bäst i %@ av scenarierna, men %@ är nästan lika bra då och mycket bättre annars.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is best in %@ of the scenarios, but %@ gives the least discomfort on average: when it's wrong, it's less wrong. That's why the other set goes in the bag."
-          }
-        }
-      }
-    },
-    "%@ är det bästa valet i %@ av scenarierna idag. Packa den så att pedagogerna kan byta om vädret slår om.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is the best choice in %@ of today's scenarios. Pack it so the teachers can switch if the weather turns."
+            "value": "%@ is strictly best in %@ of the scenarios, but %@ is almost as good then and much better otherwise."
           }
         }
       }
@@ -102,12 +92,12 @@
         }
       }
     },
-    "%lld %% av scenarierna talar för detta": {
+    "%lld %% chans att valet räcker bra": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld %% of scenarios favour this"
+            "value": "%lld %% chance the choice is good enough"
           }
         }
       }
@@ -502,12 +492,12 @@
         }
       }
     },
-    "Ett klart val: %@ är bäst i %@ av de möjliga utfallen.": {
+    "Ett klart val:": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A clear choice: %@ is best in %@ of the possible outcomes."
+            "value": "A clear choice:"
           }
         }
       }
@@ -1242,6 +1232,16 @@
         }
       }
     },
+    "Osäkerheten kommer från prognosen och från hur varmt %@ brukar gå.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The uncertainty comes from the forecast and from how warm %@ tends to run."
+          }
+        }
+      }
+    },
     "Ovanifrån %@": {
       "localizations": {
         "en": {
@@ -1648,6 +1648,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Outerwear"
+          }
+        }
+      }
+    },
+    "chans att den behövs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chance needed"
           }
         }
       }

@@ -75,17 +75,29 @@ struct ChildCard: View {
             if rec.packOther, rec.changeAtLunchTo == nil, let alt = rec.alternative {
                 InfoChip(text: explain.backup(alt)) {
                     HStack(spacing: 10) {
-                        OutfitTile(outerwear: alt, size: 30)
+                        OutfitTile(outerwear: alt, size: 34)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Reserv i väskan").font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
-                            Text(formatter.name(alt)).font(.footnote.weight(.semibold))
+                            Text("Reserv i väskan")
+                                .font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.55))
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                            Text(formatter.name(alt))
+                                .font(.footnote.weight(.semibold))
+                                .lineLimit(1).minimumScaleFactor(0.8)
                         }
+                        .layoutPriority(1)
                         Spacer(minLength: 4)
-                        Text("\(Look.pct(rec.scenarioShares[alt] ?? 0)) chans att den behövs")
-                            .font(.caption2).foregroundStyle(.white.opacity(0.65))
-                            .multilineTextAlignment(.trailing)
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text(Look.pct(rec.backupNeed))
+                                .font(.system(.title3, design: .rounded).weight(.bold)).monospacedDigit()
+                                .lineLimit(1)
+                            Text("chans att den behövs")
+                                .font(.system(size: 9, weight: .medium)).foregroundStyle(.white.opacity(0.6))
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .fixedSize()
                         Image(systemName: "info.circle").font(.caption).foregroundStyle(.white.opacity(0.5))
                     }
+                    .accessibilityElement(children: .combine)
                     .padding(10)
                     .background(accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(accent.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
@@ -194,14 +206,30 @@ struct InfoChip<Content: View>: View {
         Button { shown = true } label: { content().contentShape(Rectangle()) }
             .buttonStyle(.plain)
             .popover(isPresented: $shown, arrowEdge: .top) {
+                // Fixed width + unconstrained height so the popover sizes to the whole text
+                // instead of clipping the first and last lines.
                 Text(text)
                     .font(.callout)
+                    .multilineTextAlignment(.leading)
+                    .frame(width: 280, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 300, alignment: .leading)
-                    .padding(16)
+                    .padding(.horizontal, 16).padding(.vertical, 14)
+                    .fixedSize(horizontal: false, vertical: true)
                     .presentationCompactAdaptation(.popover)
+                    .fittedPresentation()
             }
             .sensoryFeedback(.selection, trigger: shown)
+    }
+}
+
+private extension View {
+    /// Lets the popover take its content's ideal height (iOS 18+).
+    @ViewBuilder func fittedPresentation() -> some View {
+        if #available(iOS 18.0, *) {
+            presentationSizing(.fitted)
+        } else {
+            self
+        }
     }
 }
 
@@ -244,19 +272,22 @@ struct Explainer {
         String(localized: "\(pct(rec.probabilityWetGround)) risk för blöt eller slaskig mark: från senaste dygnets regn, tö och smältande snö, justerat för hur ofta just \(rec.childName) brukar bli blöt.")
     }
 
+    /// The ring shows P(the chosen outfit is good enough); the bars show P(strictly best).
     var decision: String {
-        let best = rec.scenarioShares.max { $0.value < $1.value }
-        if let best, best.key != rec.outerwear, best.value > rec.confidence {
-            return String(localized: "\(formatter.name(best.key)) är bäst i \(pct(best.value)) av scenarierna, men \(formatter.name(rec.outerwear).lowercased()) ger minst obehag i snitt: när den är fel är den mindre fel. Därför ligger det andra setet i väskan.")
+        let chosen = formatter.name(rec.outerwear).lowercased()
+        let enough = String(localized: "\(pct(rec.confidence)) chans att \(chosen) räcker bra idag.")
+        let ownShare = rec.scenarioShares[rec.outerwear] ?? 0
+        if let best = rec.scenarioShares.max(by: { $0.value < $1.value }), best.key != rec.outerwear, best.value > ownShare {
+            return enough + " " + String(localized: "\(formatter.name(best.key)) är strikt bäst i \(pct(best.value)) av scenarierna, men \(chosen) är nästan lika bra då och mycket bättre annars.")
         }
         if rec.confidence >= 0.8 {
-            return String(localized: "Ett klart val: \(formatter.name(rec.outerwear).lowercased()) är bäst i \(pct(rec.confidence)) av de möjliga utfallen.")
+            return String(localized: "Ett klart val:") + " " + enough
         }
-        return String(localized: "\(formatter.name(rec.outerwear)) är bäst i \(pct(rec.confidence)) av de möjliga utfallen. Osäkerheten kommer från prognosen och från hur varmt \(rec.childName) brukar gå.")
+        return enough + " " + String(localized: "Osäkerheten kommer från prognosen och från hur varmt \(rec.childName) brukar gå.")
     }
 
     func backup(_ alt: Outerwear) -> String {
-        String(localized: "\(formatter.name(alt)) är det bästa valet i \(pct(rec.scenarioShares[alt] ?? 0)) av scenarierna idag. Packa den så att pedagogerna kan byta om vädret slår om.")
+        String(localized: "\(formatter.name(alt)) är klart bättre i \(pct(rec.backupNeed)) av scenarierna idag. Packa den så att pedagogerna kan byta om vädret slår om.")
     }
 
     var base: String {
@@ -403,7 +434,7 @@ private struct ConfidenceRing: View {
         .onAppear { withAnimation(.easeOut(duration: 0.9)) { shown = value } }
         .onChange(of: value) { _, v in withAnimation(.easeOut(duration: 0.6)) { shown = v } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(Int((value * 100).rounded())) % av scenarierna talar för detta"))
+        .accessibilityLabel(Text("\(Int((value * 100).rounded())) % chans att valet räcker bra"))
     }
 }
 

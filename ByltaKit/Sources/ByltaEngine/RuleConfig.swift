@@ -66,9 +66,12 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     /// Cost of a soaked winter overall, multiplied by P(wet from above) and P(wet ground).
     public var overallWetFromAboveCost = 5.0
     public var overallWetGroundCost = 4.0
-    /// The other set goes in the bag when its scenario share is at least this.
+    /// Regret (loss units, vs the best outfit in hindsight) still counted as "good enough".
+    /// `confidence` is P(regret of the choice ≤ this); `backupNeed` is P(the backup beats the choice by more than this).
+    public var acceptableRegret = 0.5
+    /// The other set goes in the bag when its backup need is at least this.
     public var packOtherScenarioShare = 0.25
-    /// On borderline days the other set is packed unless its share is below this (the model is all but certain).
+    /// On borderline days the other set is packed unless its backup need is below this (the model is all but certain).
     public var packOtherBorderlineShare = 0.05
     /// Changing outerwear at lunch must save at least this much discomfort to be suggested.
     public var lunchSwapMinGain = 1.0
