@@ -11,7 +11,8 @@ import Foundation
 /// Siblings share strength through δ: a new child starts from what the others have taught the model,
 /// and a child with many reports keeps their own posterior. Every posterior is an exact grid computation.
 ///
-/// **Outfit limits (learned thresholds).** Each outerwear has a shift β_o ~ Normal(0, outfitShiftSD):
+/// **Outfit limits (learned thresholds).** Each outerwear has a shift β_o ~ Normal(m_o, s_o), where m_o, s_o come
+/// from an expert rule if given (e.g. the preschool's "lined rain gear from +5 °C") and are (0, outfitShiftSD) otherwise:
 /// how much warmer (+) or colder (−) it performs than its nominal comfort band. Reports given while wearing
 /// that outfit move it. β and θ are fitted by a few rounds of coordinate updates (empirical Bayes:
 /// each conditions on the other's posterior mean).
@@ -122,9 +123,9 @@ public struct FamilyModel: Sendable {
         let kernel: [[Double]] = g.map { delta in g.map { theta in logNormal(theta, delta, tau) } }
         let logPriorDelta = g.map { logNormal($0, 0, config.familyShiftSD) }
 
-        var shifts: [Outerwear: Double] = [:]
-        var shiftPosteriors: [Outerwear: ComfortBelief] = Dictionary(uniqueKeysWithValues:
-            Outerwear.allCases.map { ($0, ComfortBelief(mean: 0, sd: config.outfitShiftSD)) })
+        func prior(_ o: Outerwear) -> ComfortBelief { let p = config.outfitPrior(o); return ComfortBelief(mean: p.mean, sd: p.sd) }
+        var shiftPosteriors: [Outerwear: ComfortBelief] = Dictionary(uniqueKeysWithValues: Outerwear.allCases.map { ($0, prior($0)) })
+        var shifts: [Outerwear: Double] = shiftPosteriors.mapValues(\.mean)
         var childPosteriors: [UUID: ComfortBelief] = [:]
         var family = ComfortBelief(mean: 0, sd: config.familyShiftSD)
 
@@ -147,7 +148,8 @@ public struct FamilyModel: Sendable {
             // 3. Outfit shifts, conditioning on each child's posterior-mean θ.
             guard learnOutfitShifts else { break }
             for o in Outerwear.allCases {
-                var lp = g.map { logNormal($0, 0, config.outfitShiftSD) }
+                let pr = config.outfitPrior(o)
+                var lp = g.map { logNormal($0, pr.mean, pr.sd) }
                 var any = false
                 for member in members {
                     let theta = childPosteriors[member.child.id]?.mean ?? 0
@@ -163,7 +165,7 @@ public struct FamilyModel: Sendable {
                         }
                     }
                 }
-                let post = any ? ComfortBelief(logWeights: lp) : ComfortBelief(mean: 0, sd: config.outfitShiftSD)
+                let post = any ? ComfortBelief(logWeights: lp) : prior(o)
                 shiftPosteriors[o] = post
                 shifts[o] = post.mean
             }

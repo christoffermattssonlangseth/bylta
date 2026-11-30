@@ -10,7 +10,8 @@ enum SettingsKey {
     static let afternoonStart = "afternoonStart"
     static let afternoonEnd = "afternoonEnd"
     static let snowOnGround = "snowOnGround"     // 0 = auto, 1 = yes, 2 = no
-    static let locationMode = "locationMode"     // 0 = my location (fallback: preschool), 1 = always the preschool
+    static let locationMode = "locationMode"
+    static let preschoolLinedFrom = "preschoolLinedFrom"   // °C; absent = no preschool rule     // 0 = my location (fallback: preschool), 1 = always the preschool
 }
 
 enum AppSettings {
@@ -34,6 +35,16 @@ enum AppSettings {
         case 2: GroundObservation(snowOnGround: false)
         default: .none
         }
+    }
+
+    /// The preschool's own rule ("lined rain gear from +3 °C"), if set.
+    static var preschoolLinedFrom: Double? { defaults.object(forKey: SettingsKey.preschoolLinedFrom) as? Double }
+
+    /// Engine configuration with the preschool's rules applied as expert priors.
+    static var ruleConfig: RuleConfig {
+        var c = RuleConfig()
+        c.setLowerLimitRule(.linedRainGear, from: preschoolLinedFrom)
+        return c
     }
 
     static var language: ReasonFormatter.Language {

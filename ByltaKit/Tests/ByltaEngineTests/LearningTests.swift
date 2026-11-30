@@ -212,15 +212,15 @@ import Foundation
     }
 
     @Test func learnedOutfitShiftChangesTheDecision() {
-        // +0.5 °C, dry: borderline. If the family has learned that lined rain gear runs cold, the overall wins.
+        // +3 °C, dry: just above the lined rain gear's limit. If the family has learned it runs cold, it's no longer chosen.
         let day = DayInput(
             date: local(2026, 12, 15, 7),
-            forecast: forecastDay(2026, 12, 15) { _ in H(t: 0.5, rh: 85, wind: 1) },
+            forecast: forecastDay(2026, 12, 15) { _ in H(t: 3, rh: 85, wind: 1) },
             recent: observedNight(2026, 12, 15) { _ in (t: 0, mm: 0) })
         let neutral = RecommendationEngine().recommend(for: day, child: child)!
         let learned = RecommendationEngine(outfitShifts: [.linedRainGear: -3]).recommend(for: day, child: child)!
         #expect(neutral.outerwear == .linedRainGear)
-        #expect(learned.outerwear == .winterOverall)
+        #expect(learned.outerwear != .linedRainGear)
     }
 
     @Test func historyHasOneStepPerFeedbackDay() {
@@ -237,5 +237,49 @@ import Foundation
         #expect(abs(r.scenarioShares.values.reduce(0, +) - 1) < 1e-9)
         // Strictly cheapest implies good enough, so confidence is never below the chosen outfit's share.
         #expect(r.confidence >= (r.scenarioShares[r.outerwear] ?? 0) - 1e-9)
+    }
+}
+
+
+@Suite struct ExpertPriorTests {
+    @Test func preschoolRuleBecomesAPriorOnTheGarmentShift() {
+        var config = RuleConfig()
+        config.setLowerLimitRule(.linedRainGear, from: 5)        // teachers: "lined rain gear from +5 °C"
+        #expect(config.outfitPrior(.linedRainGear).mean == -2)  // nominal +3, so it performs 2 °C colder
+        #expect(config.outfitPrior(.linedRainGear).sd == config.expertPriorSD)
+        #expect(config.outfitPrior(.winterOverall).mean == 0)
+        let fit = FamilyModel(config: config).current([.init(child: child, days: [])])
+        #expect(abs(fit.outfitShiftMeans[.linedRainGear]! - (-2)) < 0.05, "with no feedback the posterior is the rule")
+        config.setLowerLimitRule(.linedRainGear, from: nil)
+        #expect(config.outfitPrior(.linedRainGear).mean == 0)
+    }
+
+    @Test func ruleMovesTheDecisionAndFeedbackCanStillOverrideIt() {
+        let day = DayInput(date: local(2026, 12, 15, 7),
+                           forecast: forecastDay(2026, 12, 15) { _ in H(t: 4, rh: 85, wind: 1) },
+                           recent: observedNight(2026, 12, 15) { _ in (t: 2, mm: 0) })
+        var config = RuleConfig()
+        #expect(RecommendationEngine(config: config).recommend(for: day, child: child)!.outerwear == .linedRainGear)
+        config.setLowerLimitRule(.linedRainGear, from: 6)
+        let prior = FamilyModel(config: config).current([.init(child: child, days: [])]).outfitShiftMeans
+        let strict = RecommendationEngine(config: config, outfitShifts: prior).recommend(for: day, child: child)!
+        #expect(strict.outerwear != .linedRainGear, "at +4 °C the preschool's +6 °C rule rules out lined rain gear")
+
+        // Many "just right" reports in lined rain gear at +3 °C pull the shift back towards zero, once the
+        // child's own offset is pinned by overall days (otherwise "runs warm" explains them just as well).
+        let overallDays = (0..<25).map { i -> FeedbackDay in
+            let date = local(2026, 11, 1, 16).addingTimeInterval(Double(i) * 86400)
+            return FeedbackDay(exposure: DayExposure(date: date, outerwear: .winterOverall, comfortMargin: 0, coldestFeelsLike: -4,
+                                                     warmestTemperature: -2, probabilityWet: 0.1),
+                               reports: [FeedbackReport(date: date, source: .teacher, answer: .justRight)])
+        }
+        let linedDays = (0..<25).map { i -> FeedbackDay in
+            let date = local(2026, 12, 1, 16).addingTimeInterval(Double(i) * 86400)
+            return FeedbackDay(exposure: DayExposure(date: date, outerwear: .linedRainGear, comfortMargin: 0, coldestFeelsLike: 3,
+                                                     warmestTemperature: 5, probabilityWet: 0.1),
+                               reports: [FeedbackReport(date: date, source: .teacher, answer: .justRight)])
+        }
+        let learned = FamilyModel(config: config).current([.init(child: child, days: overallDays + linedDays)]).outfitShiftMeans[.linedRainGear]!
+        #expect(learned > prior[.linedRainGear]! + 0.5)
     }
 }

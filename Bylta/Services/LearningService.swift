@@ -30,7 +30,7 @@ enum LearningService {
         let children = (try? context.fetch(FetchDescriptor<ChildRecord>(sortBy: [SortDescriptor(\.sortOrder)]))) ?? []
         let feedbackCount = (try? context.fetchCount(FetchDescriptor<FeedbackRecord>())) ?? 0
         let dayCount = (try? context.fetchCount(FetchDescriptor<DayRecord>())) ?? 0
-        let key = "\(generation)-\(feedbackCount)-\(dayCount)-" + children.map {
+        let key = "\(generation)-\(feedbackCount)-\(dayCount)-\(AppSettings.preschoolLinedFrom ?? .nan)-" + children.map {
             "\($0.id)|\($0.name)|\($0.ageYears)|\($0.baseOffset)|\($0.ownedItemsData?.hashValue ?? 0)"
         }.joined(separator: ";")
         return (key, children.map { .init(child: $0.baseProfile, days: feedbackDays(for: $0, in: context)) })
@@ -40,7 +40,7 @@ enum LearningService {
     static func fit(in context: ModelContext) -> FamilyModel.Fit {
         let (key, m) = members(in: context)
         if let c = cache, c.key == key { return c.fit }
-        let f = FamilyModel().current(m)
+        let f = FamilyModel(config: AppSettings.ruleConfig).current(m)
         cache = (key, f)
         return f
     }
@@ -49,14 +49,14 @@ enum LearningService {
     static func fitWithHistory(in context: ModelContext) -> FamilyModel.Fit {
         let (key, m) = members(in: context)
         if let c = historyCache, c.key == key { return c.fit }
-        let f = FamilyModel().fit(m)
+        let f = FamilyModel(config: AppSettings.ruleConfig).fit(m)
         historyCache = (key, f)
         return f
     }
 
     /// An engine that knows what the family has learned about each outfit.
     static func engine(in context: ModelContext) -> RecommendationEngine {
-        RecommendationEngine(outfitShifts: fit(in: context).outfitShiftMeans)
+        RecommendationEngine(config: AppSettings.ruleConfig, outfitShifts: fit(in: context).outfitShiftMeans)
     }
 
     static func profile(for child: ChildRecord, in context: ModelContext) -> (ChildProfile, [LearningStep]) {

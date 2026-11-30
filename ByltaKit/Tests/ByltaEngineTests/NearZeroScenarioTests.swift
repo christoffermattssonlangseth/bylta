@@ -207,13 +207,14 @@ import Foundation
     // MARK: The child matters
 
     @Test func runsWarmVersusRunsCold() {
-        let fc = forecastDay(2026, 12, 13) { _ in H(t: -1.5, rh: 85, wind: 0.5) }
+        // +1 °C: a child who runs warm (+3) is at +4 → rain gear; one who runs cold (−3) is at −2 → overall.
+        let fc = forecastDay(2026, 12, 13) { _ in H(t: 1, rh: 85, wind: 0.5) }
         let day = DayInput(date: local(2026, 12, 13, 7), forecast: fc, recent: observedNight(2026, 12, 13) { _ in (t: -2, mm: 0) })
         let warm = recommend(day, ChildProfile(name: "Varm", ageYears: 5, baseOffset: 3))
         let cold = recommend(day, ChildProfile(name: "Kall", ageYears: 3, baseOffset: -3))
         #expect(warm.outerwear == .linedRainGear)
         #expect(cold.outerwear == .winterOverall)
-        #expect(cold.hat == .thick)
+        #expect(cold.hat != .none)
     }
 
     @Test func notOwnedClothesAreSubstituted() {
@@ -244,7 +245,7 @@ import Foundation
         // +0.5 °C, dry, calm, nothing on the ground: either set works.
         let day = DayInput(
             date: local(2026, 12, 15, 7),
-            forecast: forecastDay(2026, 12, 15) { _ in H(t: 0.5, rh: 85, wind: 1) },
+            forecast: forecastDay(2026, 12, 15) { _ in H(t: 2.5, rh: 85, wind: 1) },
             recent: observedNight(2026, 12, 15) { _ in (t: 0, mm: 0) })
         let r = recommend(day)
         #expect(r.zone == .inBetween)

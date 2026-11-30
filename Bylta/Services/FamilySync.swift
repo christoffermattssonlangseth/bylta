@@ -330,6 +330,7 @@ final class FamilySync {
             for k in [SettingsKey.morningStart, SettingsKey.morningEnd, SettingsKey.afternoonStart, SettingsKey.afternoonEnd, SettingsKey.snowOnGround] {
                 r[k] = defaults.object(forKey: k) as? Int
             }
+            r[SettingsKey.preschoolLinedFrom] = defaults.object(forKey: SettingsKey.preschoolLinedFrom) as? Double
             r[SettingsKey.preschoolLat] = defaults.object(forKey: SettingsKey.preschoolLat) as? Double
             r[SettingsKey.preschoolLon] = defaults.object(forKey: SettingsKey.preschoolLon) as? Double
             return r
@@ -380,6 +381,11 @@ final class FamilySync {
         case "Settings":
             for k in [SettingsKey.morningStart, SettingsKey.morningEnd, SettingsKey.afternoonStart, SettingsKey.afternoonEnd, SettingsKey.snowOnGround] {
                 if let v = r[k] as? Int { defaults.set(v, forKey: k) }
+            }
+            if let rule = r[SettingsKey.preschoolLinedFrom] as? Double {
+                defaults.set(rule, forKey: SettingsKey.preschoolLinedFrom)
+            } else {
+                defaults.removeObject(forKey: SettingsKey.preschoolLinedFrom)
             }
             if let lat = r[SettingsKey.preschoolLat] as? Double, let lon = r[SettingsKey.preschoolLon] as? Double {
                 defaults.set(lat, forKey: SettingsKey.preschoolLat)

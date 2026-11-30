@@ -562,6 +562,16 @@
         }
       }
     },
+    "Fodrat galon från": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lined rain gear from"
+          }
+        }
+      }
+    },
     "Fryser lätt": {
       "localizations": {
         "en": {
@@ -628,6 +638,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The preschool"
+          }
+        }
+      }
+    },
+    "Förskolan har en egen regel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preschool has its own rule"
+          }
+        }
+      }
+    },
+    "Förskolans regler": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preschool's rules"
           }
         }
       }
@@ -1338,6 +1368,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last 24 h: %@"
+          }
+        }
+      }
+    },
+    "Skriv in vad pedagogerna säger. Bylta utgår från regeln men kan justera den med er feedback, och den delas med den andra föräldern. Utan regel används +3 °C, vad pedagoger och svenska klädguider brukar säga.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter what the teachers say. Bylta starts from the rule but can adjust it with your feedback, and it's shared with the other parent. Without a rule it uses +3 °C, which is what teachers and Swedish clothing guides usually say."
           }
         }
       }

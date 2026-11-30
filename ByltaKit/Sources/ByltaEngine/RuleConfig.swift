@@ -54,9 +54,13 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var unlinedRainGearFrom = 6.0
 
     // MARK: Outerwear comfort costs (discomfort points)
-    public var winterOverallWarmFrom = 1.0
+    /// The overall is comfortable up to +3 °C; together with lined rain gear from +3 °C the switch on dry days
+    /// lands at about +3 °C, matching preschool practice and the +3…+5 °C shell/overall switch in Swedish guides.
+    public var winterOverallWarmFrom = 3.0
     public var winterOverallWarmCostPerDegree = 0.6
-    public var linedRainGearCoolFrom = 0.0
+    /// Lined rain gear is comfortable from +3 °C (preschool teachers' practice; Swedish guides put the
+    /// shell/overall switch at +3…+5 °C on dry days). Below it the cool cost starts.
+    public var linedRainGearCoolFrom = 3.0
     public var linedRainGearCoolCostPerDegree = 0.6
     public var linedRainGearColdFrom = -5.0
     public var linedRainGearColdCostPerDegree = 1.5
@@ -128,6 +132,24 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var individualSD = 1.12
     /// Prior SD (°C) of how much warmer (+) or colder (−) each outerwear performs than its nominal band.
     public var outfitShiftSD = 1.0
+    /// Expert priors on garment shifts, e.g. from the preschool's own rules: mean (°C) per garment.
+    /// Garments not listed use Normal(0, outfitShiftSD).
+    public var outfitPriorMeans: [Outerwear: Double] = [:]
+    /// How sure we are of an expert rule: the prior SD (°C) for garments in `outfitPriorMeans`.
+    public var expertPriorSD = 0.75
+
+    /// The prior on a garment's shift β_o.
+    public func outfitPrior(_ o: Outerwear) -> (mean: Double, sd: Double) {
+        if let m = outfitPriorMeans[o] { return (m, expertPriorSD) }
+        return (0, outfitShiftSD)
+    }
+
+    /// Encodes a rule like "lined rain gear from +5 °C" as an expert prior on that garment's shift:
+    /// a garment that needs it 2 °C warmer than nominal performs 2 °C colder, so β = nominal − rule.
+    public mutating func setLowerLimitRule(_ o: Outerwear, from limit: Double?) {
+        guard let limit else { outfitPriorMeans[o] = nil; return }
+        outfitPriorMeans[o] = band(o).0 - limit
+    }
 
     public init() {}
     public static let `default` = RuleConfig()

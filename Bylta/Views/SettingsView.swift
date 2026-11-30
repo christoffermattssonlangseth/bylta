@@ -76,6 +76,8 @@ struct SettingsView: View {
                 }
                 .onChange(of: morningActivity) { _, on in if !on { WidgetPublisher.endMorningActivities() } }
 
+                PreschoolRulesSection()
+
                 WeatherSourcesSection()
 
                 Section {
@@ -272,6 +274,32 @@ private struct WeatherSourcesSection: View {
             }
         } header: { Text("Väderkällor") } footer: {
             Text("Prognoserna vägs ihop timme för timme. Källan som har stämt bäst mot SMHI:s mätningar nära er väger tyngst, och när källorna är oense blir appen mer försiktig.")
+        }
+    }
+}
+
+/// The preschool's own rules, entered from what the teachers say. Used as an expert prior (±0.75 °C)
+/// on the garment's comfort limit, so the family's feedback can still adjust it.
+private struct PreschoolRulesSection: View {
+    @AppStorage(SettingsKey.preschoolLinedFrom) private var linedFrom: Double?
+    private var formatter: ReasonFormatter { ReasonFormatter(language: AppSettings.language) }
+
+    var body: some View {
+        Section {
+            Toggle("Förskolan har en egen regel", isOn: Binding(
+                get: { linedFrom != nil },
+                set: { linedFrom = $0 ? (linedFrom ?? 3) : nil }))
+            if let value = linedFrom {
+                Stepper(value: Binding(get: { value }, set: { linedFrom = $0 }), in: -3...10, step: 0.5) {
+                    LabeledContent("Fodrat galon från", value: formatter.temp(value))
+                }
+            }
+        } header: { Text("Förskolans regler") } footer: {
+            Text("Skriv in vad pedagogerna säger. Bylta utgår från regeln men kan justera den med er feedback, och den delas med den andra föräldern. Utan regel används +3 °C, vad pedagoger och svenska klädguider brukar säga.")
+        }
+        .onChange(of: linedFrom) {
+            LearningService.invalidate()
+            FamilySync.shared?.settingsChanged()
         }
     }
 }
