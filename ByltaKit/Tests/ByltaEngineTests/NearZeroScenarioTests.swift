@@ -71,7 +71,7 @@ import Foundation
         let r = recommend(day)
         #expect(r.zone == .wet)
         #expect(r.outerwear == .linedRainGear)
-        #expect(r.base == .wool && r.mid == .fleece)
+        #expect(r.base == .wool && r.mid == .thickWool, "raw and windy: feels below +1 °C under the rain gear")
         #expect(r.boots == .linedRubberBoots)
         #expect(r.mittens == .linedWaterproof)
         #expect(r.probabilityWet > 0.9)

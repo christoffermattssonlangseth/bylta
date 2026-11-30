@@ -21,7 +21,7 @@ import Foundation
         let r = recommend(dry(8), shellChild)
         #expect(r.outerwear == .softshell)
         #expect(r.mid == .fleece)
-        let cooler = recommend(dry(1), shellChild)
+        let cooler = recommend(dry(2.5), shellChild)
         #expect(cooler.outerwear == .softshell)
         #expect(cooler.mid == .thickWool)
     }

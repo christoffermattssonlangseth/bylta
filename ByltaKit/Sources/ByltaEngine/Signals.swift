@@ -78,6 +78,13 @@ public struct WindowSignals: Sendable, Codable, Equatable {
     /// How raw the window is (0–1): damp, overcast, near zero. Optional so older snapshots still decode.
     public var rawness: Double?
     public var meanHumidity: Double?
+    /// Hourly forecast steps summed into `expectedPrecipitationMM` (for mm per hour). Optional for older snapshots.
+    public var precipitationHours: Int? = nil
+
+    /// Precipitation intensity (mm/h); wet snow and sleet count, they soak like rain.
+    public var precipitationRate: Double {
+        expectedPrecipitationMM / Double(max(1, precipitationHours ?? (window.endMinute - window.startMinute) / 60 + 1))
+    }
 
     public func isSunny(maxOktas: Double) -> Bool { (meanCloudCover ?? 8) <= maxOktas && probabilityWetFromAbove < 0.3 }
     /// April–September, when the sun is high enough for UV to matter in Sweden.
@@ -244,6 +251,7 @@ public struct SignalAnalyzer: Sendable {
                 return config.rawness(temperature: meanT, humidity: rh.isEmpty ? nil : rh.reduce(0, +) / Double(rh.count),
                                       cloudOktas: cc.isEmpty ? nil : cc.reduce(0, +) / Double(cc.count))
             }(),
-            meanHumidity: { let rh = hours.compactMap(\.relativeHumidity); return rh.isEmpty ? nil : rh.reduce(0, +) / Double(rh.count) }())
+            meanHumidity: { let rh = hours.compactMap(\.relativeHumidity); return rh.isEmpty ? nil : rh.reduce(0, +) / Double(rh.count) }(),
+            precipitationHours: hours.count)
     }
 }

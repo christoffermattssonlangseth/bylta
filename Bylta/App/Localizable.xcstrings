@@ -22,6 +22,16 @@
         }
       }
     },
+    "%@ mm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mm"
+          }
+        }
+      }
+    },
     "%@ risk att bli blöt av regn, blötsnö eller snöblandat under utetiderna. SMHI, Yr och Open-Meteo vägda tillsammans.": {
       "localizations": {
         "en": {
@@ -362,12 +372,12 @@
         }
       }
     },
-    "Bylta föreslår bara det ni har. Skalkläder värms av lagret under: fleece från +5 °C, tjock ull från 0 °C, dunväst ner mot −10 °C.": {
+    "Bylta föreslår bara det ni har. Skalkläder värms av lagret under: fleece från +5 °C, tjock ull från 0 °C, dunväst ner mot −10 °C. Vattenpelaren står på lappen i overallen; den avgör hur mycket duggregn Bylta tror att den klarar.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bylta only suggests what you have. Shell clothing is as warm as the layer underneath: fleece from +5 °C, thick wool from 0 °C, a down vest down to about −10 °C."
+            "value": "Bylta only suggests what you have. Shell clothing is as warm as the layer under it: fleece from +5 °C, thick wool from 0 °C, a down vest down to −10 °C. The water column is on the overall's label; it sets how much drizzle Bylta thinks it can take."
           }
         }
       }
@@ -1402,6 +1412,16 @@
         }
       }
     },
+    "Overallens vattenpelare": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overall's water column"
+          }
+        }
+      }
+    },
     "Plats": {
       "localizations": {
         "en": {
@@ -1778,6 +1798,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Who says so?"
+          }
+        }
+      }
+    },
+    "Vet inte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't know"
           }
         }
       }

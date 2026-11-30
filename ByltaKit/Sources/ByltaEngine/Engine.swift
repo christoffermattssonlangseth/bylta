@@ -108,6 +108,7 @@ public struct RecommendationEngine: Sendable {
         }
         // The layer under shell clothing is put on in the morning from what we believe, not re-chosen per scenario;
         // otherwise shells would look like free insurance against every uncertainty.
+        let rate = ws.map(\.precipitationRate)
         let shellMid = config.shellOption(effective: eMin + (outfitShifts[.softshell] ?? 0)).mid
         func windowCost(_ o: Outerwear, _ i: Int, theta: Double, wet: Bool) -> Double {
             let e = rawFeels[i] + theta
@@ -118,9 +119,10 @@ public struct RecommendationEngine: Sendable {
                 if child.ageYears < config.shellMinimumAge { c += config.shellYoungChildCost }
             }
             if wet && !o.isWaterproof && pDay > 0 {
-                let soak = config.overallWetFromAboveCost * min(1, pAbove[i] / pDay)
-                    + config.overallWetGroundCost * min(1, pGround[i] / pDay)
-                c += soak * o.wetExposure * wetHarm(effective: e)
+                let leak = config.leak(o, mmPerHour: rate[i], waterColumn: child.overallWaterColumn)
+                let soak = config.overallWetFromAboveCost * min(1, pAbove[i] / pDay) * leak.above
+                    + config.overallWetGroundCost * min(1, pGround[i] / pDay) * leak.ground
+                c += soak * wetHarm(effective: e)
             }
             return c
         }
@@ -140,13 +142,15 @@ public struct RecommendationEngine: Sendable {
         let ranked = candidates.sorted { expected($0) < expected($1) }
 
         // The explicit rules come first; expected cost decides in between.
-        let anyWetGround = ws.contains { $0.ground.isWet }
-        let liquidFalling = ws.contains { $0.probabilityWetFromAbove >= config.wetDecisionThreshold }
+        // Clearly wet ground only; a damp yard is weighed by the overall's ground leak in the expected cost.
+        let anyWetGround = ws.contains { $0.ground.isWet && $0.probabilityWetGround >= config.wetGroundRuleFrom }
+        // Real rain only: drizzle that a winter overall shrugs off is left to the expected-cost decision.
+        let liquidFalling = ws.indices.contains { ws[$0].probabilityWetFromAbove >= config.wetDecisionThreshold && rate[$0] >= config.realRainMMPerHour }
         let warmestAir = ws.map(\.maxTemperature).max()! + mu
         let snowOrNothing = ws.allSatisfy { $0.expectedPrecipitationMM < 0.1 || $0.probabilityLiquid < 0.3 }
         let zone: DecisionZone
         var outerwear: Outerwear
-        if (liquidFalling || anyWetGround || pDay >= config.wetDecisionThreshold) && eMin < config.warmRainFrom {
+        if (liquidFalling || anyWetGround) && eMin < config.warmRainFrom {
             zone = .wet
             outerwear = eMin >= config.unlinedRainGearFrom ? .rainGear : .linedRainGear
         } else if warmestAir <= config.winterOverallAtOrBelow, pDay <= config.dryDecisionThreshold, snowOrNothing {
@@ -257,6 +261,11 @@ public struct RecommendationEngine: Sendable {
             outerWhy.append(.rawCold(temperature: w.meanTemperature, humidity: w.meanHumidity ?? 90,
                                      feelsColderBy: rawnessEffect * maxRawness))
         }
+        if outerwear == .winterOverall, let i = ws.indices.filter({ pAbove[$0] >= 0.3 }).max(by: { rate[$0] < rate[$1] }),
+           rate[i] < config.realRainMMPerHour {
+            outerWhy.append(.drizzleInOverall(mmPerHour: rate[i],
+                                              leak: config.leak(.winterOverall, mmPerHour: rate[i], waterColumn: child.overallWaterColumn).above))
+        }
         if abs(mu) >= 0.5 { outerWhy.append(.childOffset(offset: mu)) }
         if !signals.hasRecentObservations { outerWhy.append(.noRecentObservations) }
 
@@ -326,9 +335,13 @@ public struct RecommendationEngine: Sendable {
 
         let margin = comfortMargin(outerwear, effective: feelsMin + child.baseOffset)
         // Store wind chill and rawness separately, so learning can tell the two apart.
+        // What the wetness calibration learns from: the chance the child gets wet *through* what they wore,
+        // so a 💧 in a good overall on a drizzly day counts for more than one in a downpour.
+        let leakWorn = config.leak(outerwear, mmPerHour: rate.max() ?? 0, waterColumn: child.overallWaterColumn)
+        let pThrough = outerwear.isWaterproof ? pDay : 1 - (1 - pAboveDay * leakWorn.above) * (1 - pGroundDay * leakWorn.ground)
         let exposure = DayExposure(date: date, outerwear: outerwear, comfortMargin: margin,
                                    coldestFeelsLike: ws.map(\.feelsLike).min()!, warmestTemperature: ws.map(\.maxTemperature).max()!,
-                                   probabilityWet: pDay, rawness: maxRawness)
+                                   probabilityWet: pThrough, rawness: maxRawness)
 
         let coldest = ws.min { feelsForKids($0) < feelsForKids($1) }!
         var result = ChildRecommendation(

@@ -26,4 +26,6 @@ public enum Reason: Sendable, Codable, Equatable {
     case warmRain(temperature: Double)
     case sun(temperature: Double)
     case rawCold(temperature: Double, humidity: Double, feelsColderBy: Double)
+    /// Only drizzle: a winter overall keeps most of it out (fraction that gets through, from above).
+    case drizzleInOverall(mmPerHour: Double, leak: Double)
 }

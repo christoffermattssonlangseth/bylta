@@ -182,8 +182,16 @@ struct ChildEditView: View {
                 Toggle(isOn: ownsBinding(.mid(.insulated))) {
                     Label(formatter.name(MidLayer.insulated) ?? "", systemImage: "square.stack.3d.up.fill")
                 }
+                if (child.ownedItems ?? Garment.defaultOwned).contains(.outerwear(.winterOverall)) {
+                    Picker("Overallens vattenpelare", selection: $child.overallWaterColumn) {
+                        Text("Vet inte").tag(Double?.none)
+                        ForEach([3_000.0, 5_000, 8_000, 10_000, 15_000, 20_000], id: \.self) { mm in
+                            Text("\(Int(mm).formatted()) mm").tag(Double?.some(mm))
+                        }
+                    }
+                }
             } header: { Text("Ytterkläder som finns") } footer: {
-                Text("Bylta föreslår bara det ni har. Skalkläder värms av lagret under: fleece från +5 °C, tjock ull från 0 °C, dunväst ner mot −10 °C.")
+                Text("Bylta föreslår bara det ni har. Skalkläder värms av lagret under: fleece från +5 °C, tjock ull från 0 °C, dunväst ner mot −10 °C. Vattenpelaren står på lappen i overallen; den avgör hur mycket duggregn Bylta tror att den klarar.")
             }
             Section {
                 VStack(alignment: .leading) {

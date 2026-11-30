@@ -13,6 +13,8 @@ import ByltaEngine
     var baseOffset: Double
     /// JSON-encoded `Set<Garment>`; nil = assume we own everything.
     var ownedItemsData: Data?
+    /// The winter overall's water column in mm, if known (nil = the 10 000 mm prior).
+    var overallWaterColumn: Double?
     var sortOrder: Int
 
     init(name: String, ageYears: Int, baseOffset: Double = 0, sortOrder: Int = 0) {
@@ -30,7 +32,8 @@ import ByltaEngine
 
     /// Profile before learning; `LearningService` replays feedback on top of it.
     var baseProfile: ChildProfile {
-        ChildProfile(id: id, name: name, ageYears: ageYears, baseOffset: baseOffset, ownedItems: ownedItems)
+        ChildProfile(id: id, name: name, ageYears: ageYears, baseOffset: baseOffset, ownedItems: ownedItems,
+                     overallWaterColumn: overallWaterColumn)
     }
 }
 

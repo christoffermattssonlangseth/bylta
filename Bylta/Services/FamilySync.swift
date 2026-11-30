@@ -305,6 +305,7 @@ final class FamilySync {
             r["baseOffset"] = c.baseOffset
             r["sortOrder"] = c.sortOrder
             r["ownedItems"] = c.ownedItemsData
+            r["overallWaterColumn"] = c.overallWaterColumn
             return r
         case "feedback":
             guard parts.count == 2, let uuid = UUID(uuidString: parts[1]), let f = fetchFeedback(uuid) else { return nil }
@@ -356,6 +357,7 @@ final class FamilySync {
             c.baseOffset = r["baseOffset"] as? Double ?? c.baseOffset
             c.sortOrder = r["sortOrder"] as? Int ?? c.sortOrder
             c.ownedItemsData = r["ownedItems"] as? Data
+            c.overallWaterColumn = r["overallWaterColumn"] as? Double
         case "Feedback":
             guard parts.count == 2, let uuid = UUID(uuidString: parts[1]), fetchFeedback(uuid) == nil,
                   let child = (r["childID"] as? String).flatMap(UUID.init(uuidString:)),

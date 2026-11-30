@@ -31,7 +31,7 @@ enum LearningService {
         let feedbackCount = (try? context.fetchCount(FetchDescriptor<FeedbackRecord>())) ?? 0
         let dayCount = (try? context.fetchCount(FetchDescriptor<DayRecord>())) ?? 0
         let key = "\(generation)-\(feedbackCount)-\(dayCount)-\(AppSettings.preschoolLinedFrom ?? .nan)-" + children.map {
-            "\($0.id)|\($0.name)|\($0.ageYears)|\($0.baseOffset)|\($0.ownedItemsData?.hashValue ?? 0)"
+            "\($0.id)|\($0.name)|\($0.ageYears)|\($0.baseOffset)|\($0.ownedItemsData?.hashValue ?? 0)|\($0.overallWaterColumn ?? 0)"
         }.joined(separator: ";")
         return (key, children.map { .init(child: $0.baseProfile, days: feedbackDays(for: $0, in: context)) })
     }

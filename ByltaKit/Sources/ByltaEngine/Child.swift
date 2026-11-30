@@ -134,10 +134,13 @@ public struct ChildProfile: Sendable, Codable, Equatable, Identifiable {
     public var wetness: WetCalibration
     /// Clothes the family owns. Nil means `Garment.defaultOwned` (everything except shell clothing and a down vest).
     public var ownedItems: Set<Garment>?
+    /// The winter overall's water column (mm) if the parent entered it; nil uses the 10 000 mm prior.
+    public var overallWaterColumn: Double?
 
     public init(id: UUID = UUID(), name: String, ageYears: Int, baseOffset: Double = 0,
                 learned: ComfortBelief = ComfortBelief(), wetness: WetCalibration = WetCalibration(),
-                ownedItems: Set<Garment>? = nil) {
+                ownedItems: Set<Garment>? = nil, overallWaterColumn: Double? = nil) {
+        self.overallWaterColumn = overallWaterColumn
         self.id = id
         self.name = name
         self.ageYears = ageYears

@@ -196,6 +196,10 @@ public struct ReasonFormatter: Sendable {
         case let .rawCold(temp, rh, by):
             return t("Rått: \(self.temp(temp)), \(Int(rh.rounded())) % luftfuktighet och mulet. Känns ungefär \(String(format: "%.1f", by).replacingOccurrences(of: ".", with: ",")) °C kallare än termometern.",
                      "Raw: \(self.temp(temp)), \(Int(rh.rounded())) % humidity and overcast. Feels about \(String(format: "%.1f", by)) °C colder than the thermometer.")
+        case let .drizzleInOverall(rate, leak):
+            let r = String(format: "%.1f", rate)
+            return t("Bara duggregn (\(r.replacingOccurrences(of: ".", with: ",")) mm/h): overallen håller ute det mesta, ungefär \(pct(leak)) tränger igenom. Sitter de i blöta sandlådan blir de ändå blöta.",
+                     "Only drizzle (\(r) mm/h): the overall keeps most of it out, about \(pct(leak)) gets through. Sitting in a wet sandpit still soaks it.")
         case let .sun(maxT):
             return t("Sol och \(temp(maxT)): solhatt och solkräm.", "Sunny and \(temp(maxT)): sun hat and sunscreen.")
         case .noRecentObservations:

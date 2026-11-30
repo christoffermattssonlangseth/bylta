@@ -142,8 +142,11 @@ enum iso { static func date(from s: String) -> Date? { ISO8601DateFormatter().da
         let (recent, _) = try await client.recentWeather(near: stockholm)
         let day = DayInput(date: iso.date(from: "2026-12-01T06:00:00Z")!, forecast: forecast.hours, recent: recent)
         let r = try #require(RecommendationEngine().recommend(for: day, child: ChildProfile(name: "Test", ageYears: 4)))
-        // 1 December 2026 in Stockholm: +3–4 °C with drizzle and rain in the forecast.
-        #expect(r.outerwear.isWaterproof)
+        // 1 December 2026 in Stockholm: +2–3 °C, raw, morning drizzle (≈ 0.4 mm/h). A judgement call between
+        // the overall and lined rain gear, so whichever isn't chosen goes in the bag.
+        #expect(r.zone != .wet)
+        #expect(Set([r.outerwear, r.alternative]) == [.winterOverall, .linedRainGear])
+        #expect(r.packOther)
         #expect(!ReasonFormatter(language: .sv).text(r.outerwearWhy[0]).isEmpty)
     }
 }

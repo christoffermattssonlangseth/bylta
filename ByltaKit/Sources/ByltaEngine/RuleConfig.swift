@@ -69,6 +69,24 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var warmCostPerDegree = 0.4
     /// Cost of a soaked winter overall, multiplied by P(wet from above) and P(wet ground).
     public var overallWetFromAboveCost = 5.0
+    /// The rain rule ("rain → rain gear") needs real rain: drizzle is left to the expected-cost decision.
+    public var realRainMMPerHour = 0.5
+    /// …and wet ground needs to be clearly wet to force rain gear on its own.
+    public var wetGroundRuleFrom = 0.75
+    /// A winter overall's leak from above grows with rain intensity: 1 − exp(−mm/h ÷ scale). 1.16 gives ≈ 0.35 at 0.5 mm/h.
+    public var overallLeakScaleMMPerHour = 1.16
+    /// Sitting and kneeling in the wet pushes water through far more easily than rain does.
+    public var overallGroundLeak = 0.7
+    /// The water column the leak priors assume (mm); a child's own overall rescales them.
+    public var overallReferenceWaterColumn = 10_000.0
+
+    /// How much of the wet gets through a garment, from above (at `mmPerHour`) and from ground contact.
+    public func leak(_ o: Outerwear, mmPerHour: Double, waterColumn: Double?) -> (above: Double, ground: Double) {
+        guard o == .winterOverall else { return (o.wetExposure, o.wetExposure) }
+        let m = min(2, max(0.4, overallReferenceWaterColumn / max(1000, waterColumn ?? overallReferenceWaterColumn)))
+        let above = min(1, (1 - exp(-max(0, mmPerHour) / overallLeakScaleMMPerHour)) * m)
+        return (above, min(1, overallGroundLeak * m.squareRoot()))
+    }
     public var overallWetGroundCost = 4.0
     /// Regret (loss units, vs the best outfit in hindsight) still counted as "good enough".
     /// `confidence` is P(regret of the choice ≤ this); `backupNeed` is P(the backup beats the choice by more than this).
@@ -145,7 +163,7 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var woolBaseBelow = 10.0
     public var overallFleeceBelow = -8.0
     public var overallThickMidBelow = -15.0
-    public var linedRainGearThickMidBelow = -3.0
+    public var linedRainGearThickMidBelow = 1.0
     public var unlinedRainGearFleeceBelow = 8.0
     public var thickHatBelow = -2.0
     public var thinHatBelow = 12.0

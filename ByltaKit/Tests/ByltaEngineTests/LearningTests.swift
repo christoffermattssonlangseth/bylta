@@ -212,10 +212,10 @@ import Foundation
     }
 
     @Test func learnedOutfitShiftChangesTheDecision() {
-        // +3 °C, dry: just above the lined rain gear's limit. If the family has learned it runs cold, it's no longer chosen.
+        // +4 °C, dry: just above the lined rain gear's limit. If the family has learned it runs cold, it's no longer chosen.
         let day = DayInput(
             date: local(2026, 12, 15, 7),
-            forecast: forecastDay(2026, 12, 15) { _ in H(t: 3, rh: 85, wind: 1) },
+            forecast: forecastDay(2026, 12, 15) { _ in H(t: 4, rh: 85, wind: 1) },
             recent: observedNight(2026, 12, 15) { _ in (t: 0, mm: 0) })
         let neutral = RecommendationEngine().recommend(for: day, child: child)!
         let learned = RecommendationEngine(outfitShifts: [.linedRainGear: -3]).recommend(for: day, child: child)!
