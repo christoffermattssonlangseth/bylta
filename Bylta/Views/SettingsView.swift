@@ -56,6 +56,8 @@ struct SettingsView: View {
                     Text("SMHI:s data räcker bara ett dygn bakåt. Snö som legat en vecka måste du ange själv.")
                 }
 
+                WeatherSourcesSection()
+
                 Section {
                     if let lat = preschoolLat, let lon = preschoolLon {
                         Text(String(format: "%.4f, %.4f", lat, lon)).monospacedDigit()
@@ -197,5 +199,28 @@ private struct FamilySection: View {
             Text("Du behåller en egen kopia, men den synkas inte längre.")
         }
         .disabled(family.isWorking)
+    }
+}
+
+/// Which forecasts are blended and how well each has matched the observations near you.
+private struct WeatherSourcesSection: View {
+    @Environment(WeatherStore.self) private var weather
+
+    var body: some View {
+        Section {
+            ForEach(ForecastSource.allCases, id: \.self) { s in
+                LabeledContent {
+                    if let r = weather.skill.rmse(s) {
+                        Text("±\(String(format: "%.1f", r)) °C").monospacedDigit()
+                    } else {
+                        Text(weather.sources.contains(s) ? String(localized: "Lär sig…") : String(localized: "Ej tillgänglig"))
+                    }
+                } label: {
+                    Label(s.displayName, systemImage: weather.sources.contains(s) ? "checkmark.circle.fill" : "circle")
+                }
+            }
+        } header: { Text("Väderkällor") } footer: {
+            Text("Prognoserna vägs ihop timme för timme. Källan som har stämt bäst mot SMHI:s mätningar nära er väger tyngst, och när källorna är oense blir appen mer försiktig.")
+        }
     }
 }

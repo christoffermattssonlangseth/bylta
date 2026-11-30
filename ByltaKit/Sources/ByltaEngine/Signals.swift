@@ -73,6 +73,8 @@ public struct WindowSignals: Sendable, Codable, Equatable {
     public var antecedentMinTemperature: Double?
     /// Mean cloud cover in oktas; nil if SMHI didn't say.
     public var meanCloudCover: Double?
+    /// Largest forecast temperature spread (°C) in the window, when several sources were blended.
+    public var temperatureSpread: Double?
 
     public func isSunny(maxOktas: Double) -> Bool { (meanCloudCover ?? 8) <= maxOktas && probabilityWetFromAbove < 0.3 }
     /// April–September, when the sun is high enough for UV to matter in Sweden.
@@ -231,6 +233,7 @@ public struct SignalAnalyzer: Sendable {
             probabilityWetFromAbove: pAbove, expectedPrecipitationMM: expectedMM, dominantType: dominant,
             ground: ground, probabilityWetGround: pGround, icy: icy, snowOnGround: snowOnGround,
             antecedentRainMM: rain, antecedentSnowMM: snow, antecedentMinTemperature: antecedentMin,
-            meanCloudCover: { let c = hours.compactMap(\.cloudCover); return c.isEmpty ? nil : c.reduce(0, +) / Double(c.count) }())
+            meanCloudCover: { let c = hours.compactMap(\.cloudCover); return c.isEmpty ? nil : c.reduce(0, +) / Double(c.count) }(),
+            temperatureSpread: hours.compactMap(\.temperatureSpread).max())
     }
 }

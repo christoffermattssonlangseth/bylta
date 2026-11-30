@@ -242,7 +242,8 @@ private struct StatusFooter: View {
         VStack(spacing: 4) {
             if let e = weather.lastError { Label(e, systemImage: "wifi.slash").foregroundStyle(.orange) }
             if let t = weather.fetchedAt {
-                Text("SMHI \(t.formatted(date: .abbreviated, time: .shortened)) · \(weather.usedDeviceLocation ? String(localized: "din plats") : String(localized: "förskolan"))")
+                let names = weather.sources.isEmpty ? "SMHI" : weather.sources.map(\.displayName).joined(separator: " + ")
+                Text("\(names) · \(t.formatted(date: .abbreviated, time: .shortened)) · \(weather.usedDeviceLocation ? String(localized: "din plats") : String(localized: "förskolan"))")
             }
             if let name = weather.recent.stationName { Text("Observationer: \(name)") }
             if weather.isLoading { ProgressView().tint(.white) }

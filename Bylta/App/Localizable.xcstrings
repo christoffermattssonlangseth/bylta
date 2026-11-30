@@ -2,6 +2,16 @@
   "sourceLanguage": "sv",
   "version": "1.0",
   "strings": {
+    "%@ · %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@ · %@"
+          }
+        }
+      }
+    },
     "%@ · känns %@": {
       "localizations": {
         "en": {
@@ -268,6 +278,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afternoon until"
+          }
+        }
+      }
+    },
+    "Ej tillgänglig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not available"
           }
         }
       }
@@ -612,6 +632,16 @@
         }
       }
     },
+    "Lär sig…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learning…"
+          }
+        }
+      }
+    },
     "Marken %@": {
       "localizations": {
         "en": {
@@ -682,12 +712,12 @@
         }
       }
     },
-    "SMHI %@ · %@": {
+    "Prognoserna vägs ihop timme för timme. Källan som har stämt bäst mot SMHI:s mätningar nära er väger tyngst, och när källorna är oense blir appen mer försiktig.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "SMHI %@ · %@"
+            "value": "Forecasts are blended hour by hour. The source that has best matched SMHI's measurements near you counts most, and when the sources disagree the app becomes more cautious."
           }
         }
       }
@@ -782,6 +812,16 @@
         }
       }
     },
+    "Väderkällor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather sources"
+          }
+        }
+      }
+    },
     "din plats": {
       "localizations": {
         "en": {
@@ -798,6 +838,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "the preschool"
+          }
+        }
+      }
+    },
+    "±%@ °C": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "±%@ °C"
           }
         }
       }

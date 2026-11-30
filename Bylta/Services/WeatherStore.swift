@@ -13,9 +13,17 @@ final class WeatherStore {
     private(set) var usedDeviceLocation = false
     private(set) var isLoading = false
     private(set) var lastError: String?
+    /// Which providers made it into the current blend.
+    private(set) var sources: [ForecastSource] = []
+    /// Learned accuracy per provider (shown in settings).
+    private(set) var skill: SourceSkill
 
     private let context: ModelContext
     private let client = SMHIClient()
+    private let yr = YrClient()
+    private let openMeteo = OpenMeteoClient()
+    /// Each provider's own last forecast, kept so it can be scored once the hours have been observed.
+    private var lastSourceForecasts: [SourceForecast]
     private let location = LocationProvider()
 
     /// Stockholm, used only if we have neither a location nor a saved preschool.
@@ -23,6 +31,9 @@ final class WeatherStore {
 
     init(context: ModelContext) {
         self.context = context
+        let d = UserDefaults.standard
+        skill = d.data(forKey: "weather.skill").flatMap { try? JSONDecoder().decode(SourceSkill.self, from: $0) } ?? SourceSkill()
+        lastSourceForecasts = d.data(forKey: "weather.lastSources").flatMap { try? JSONDecoder().decode([SourceForecast].self, from: $0) } ?? []
         loadCache()
     }
 
@@ -47,9 +58,31 @@ final class WeatherStore {
         }
 
         do {
-            let (fc, _) = try await client.forecast(at: coordinate)
+            // SMHI is the backbone; Yr and Open-Meteo are blended in when they answer.
+            async let smhiResult = client.forecast(at: coordinate)
+            async let yrResult = try? yr.forecast(at: coordinate)
+            async let omResult = try? openMeteo.forecast(at: coordinate)
+            async let recentResult = try? client.recentWeather(near: coordinate)
+            var (fc, _) = try await smhiResult
+            let others = await [yrResult, omResult].compactMap { $0 }
             // Observations are nice to have; the engine copes without them.
-            let rw = (try? await client.recentWeather(near: coordinate).0) ?? .unknown
+            let rw = await recentResult?.0 ?? .unknown
+
+            // Score yesterday's forecasts against what was observed, then blend today's with the learned weights.
+            if rw.hasData && !lastSourceForecasts.isEmpty {
+                skill = skill.updated(previous: lastSourceForecasts, observed: rw)
+            }
+            let all = [SourceForecast(source: .smhi, hours: fc.hours)] + others
+            fc.hours = ForecastBlender(skill: skill).blend(all)
+            sources = all.map(\.source)
+            lastSourceForecasts = all.map { sf in
+                SourceForecast(source: sf.source, hours: sf.hours.filter { $0.time.timeIntervalSinceNow < 36 * 3600 })
+            }
+            let d = UserDefaults.standard
+            d.set(try? JSONEncoder().encode(skill), forKey: "weather.skill")
+            d.set(try? JSONEncoder().encode(lastSourceForecasts), forKey: "weather.lastSources")
+            d.set(sources.map(\.rawValue), forKey: "weather.sources")
+
             forecast = fc
             recent = rw
             fetchedAt = .now
@@ -76,6 +109,7 @@ final class WeatherStore {
         recent = (try? JSONDecoder().decode(RecentWeather.self, from: c.recentData)) ?? .unknown
         fetchedAt = c.fetchedAt
         usedDeviceLocation = c.usedDeviceLocation
+        sources = (UserDefaults.standard.stringArray(forKey: "weather.sources") ?? []).compactMap(ForecastSource.init)
     }
 
     private func saveCache(_ c: Coordinate) {

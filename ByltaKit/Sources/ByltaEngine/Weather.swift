@@ -59,6 +59,10 @@ public struct HourlyForecast: Sendable, Codable, Equatable {
     public var precipitationType: PrecipitationType
     /// Total cloud cover in oktas (0–8). Nil if unknown.
     public var cloudCover: Double?
+    /// Standard deviation of the temperature forecast (°C), from source disagreement and percentiles.
+    public var temperatureSpread: Double?
+    /// How many forecast sources this hour was blended from (nil = one).
+    public var sources: Int?
 
     public init(time: Date, intervalStart: Date? = nil, temperature: Double, relativeHumidity: Double? = 90,
                 windSpeed: Double = 2, windGust: Double? = nil, precipitationMean: Double = 0,

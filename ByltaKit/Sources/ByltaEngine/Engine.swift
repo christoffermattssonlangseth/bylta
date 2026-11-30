@@ -63,7 +63,9 @@ public struct RecommendationEngine: Sendable {
         let pGroundDay = 1 - pGround.reduce(1) { $0 * (1 - $1) }
 
         let mu = child.offsetMean
-        let sigma = (pow(child.offsetSD, 2) + pow(config.forecastTemperatureSD, 2)).squareRoot()
+        // Forecast uncertainty: the larger of the typical error and the sources' disagreement.
+        let forecastSD = max(config.forecastTemperatureSD, ws.compactMap(\.temperatureSpread).max() ?? 0)
+        let sigma = (pow(child.offsetSD, 2) + pow(forecastSD, 2)).squareRoot()
         let feelsMin = ws.map(\.feelsLike).min()!
         let eMin = feelsMin + mu
         let candidates: [Outerwear] = Outerwear.allCases
