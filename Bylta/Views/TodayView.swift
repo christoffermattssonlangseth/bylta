@@ -278,7 +278,7 @@ private struct StatusFooter: View {
             if let e = weather.lastError { Label(e, systemImage: "wifi.slash").foregroundStyle(.orange) }
             if let t = weather.fetchedAt {
                 let names = weather.sources.isEmpty ? "SMHI" : weather.sources.map(\.displayName).joined(separator: " + ")
-                Text("\(names) · \(t.formatted(date: .abbreviated, time: .shortened)) · \(weather.usedDeviceLocation ? String(localized: "din plats") : String(localized: "förskolan"))")
+                Text("\(names) · \(t.formatted(date: .abbreviated, time: .shortened)) · \(weather.placeName ?? (weather.usedDeviceLocation ? String(localized: "din plats") : String(localized: "förskolan")))")
             }
             ObservationLine(recent: weather.recent)
             if weather.isLoading { ProgressView().tint(.white) }

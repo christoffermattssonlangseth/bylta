@@ -10,6 +10,7 @@ enum SettingsKey {
     static let afternoonStart = "afternoonStart"
     static let afternoonEnd = "afternoonEnd"
     static let snowOnGround = "snowOnGround"     // 0 = auto, 1 = yes, 2 = no
+    static let locationMode = "locationMode"     // 0 = my location (fallback: preschool), 1 = always the preschool
 }
 
 enum AppSettings {

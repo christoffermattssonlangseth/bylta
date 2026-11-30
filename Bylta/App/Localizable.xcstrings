@@ -72,6 +72,26 @@
         }
       }
     },
+    "Används nu: din plats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In use: your location"
+          }
+        }
+      }
+    },
+    "Används nu: förskolan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In use: the preschool"
+          }
+        }
+      }
+    },
     "Används när telefonens plats inte är tillgänglig.": {
       "localizations": {
         "en": {
@@ -482,6 +502,16 @@
         }
       }
     },
+    "Förskolan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preschool"
+          }
+        }
+      }
+    },
     "Gränsfall": {
       "localizations": {
         "en": {
@@ -592,12 +622,32 @@
         }
       }
     },
+    "Hämta prognosen igen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetch the forecast again"
+          }
+        }
+      }
+    },
     "Hämtar plats…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Getting location…"
+          }
+        }
+      }
+    },
+    "Hämtar…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetching…"
           }
         }
       }
@@ -852,6 +902,26 @@
         }
       }
     },
+    "Min plats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My location"
+          }
+        }
+      }
+    },
+    "Min plats: telefonens position när appen öppnas, annars förskolan. Förskolan: alltid den sparade platsen, bra om du kollar hemifrån men barnen är på förskolan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My location: the phone's position when the app opens, otherwise the preschool. The preschool: always the saved place, handy if you check from home while the kids are at preschool."
+          }
+        }
+      }
+    },
     "Modell · %lld %%": {
       "localizations": {
         "en": {
@@ -958,6 +1028,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "From above %@"
+          }
+        }
+      }
+    },
+    "Plats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        }
+      }
+    },
+    "Prognos för": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forecast for"
           }
         }
       }

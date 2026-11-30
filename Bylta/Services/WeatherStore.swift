@@ -1,4 +1,5 @@
 import Foundation
+import CoreLocation
 import Observation
 import SwiftData
 import ByltaEngine
@@ -11,6 +12,9 @@ final class WeatherStore {
     private(set) var recent: RecentWeather = .unknown
     private(set) var fetchedAt: Date?
     private(set) var usedDeviceLocation = false
+    /// The coordinate the current forecast is for, and its place name (e.g. "Täby kyrkby").
+    private(set) var coordinate: Coordinate?
+    private(set) var placeName: String?
     private(set) var isLoading = false
     private(set) var lastError: String?
     /// Which providers made it into the current blend.
@@ -49,7 +53,8 @@ final class WeatherStore {
 
         let coordinate: Coordinate
         var fromDevice = false
-        if let l = await location.currentLocation() {
+        let preschoolOnly = UserDefaults.standard.integer(forKey: SettingsKey.locationMode) == 1
+        if !preschoolOnly, let l = await location.currentLocation() {
             coordinate = Coordinate(latitude: l.coordinate.latitude, longitude: l.coordinate.longitude)
             fromDevice = true
         } else if let p = AppSettings.preschool {
@@ -95,6 +100,9 @@ final class WeatherStore {
             recent = rw
             fetchedAt = .now
             usedDeviceLocation = fromDevice
+            self.coordinate = coordinate
+            placeName = await Self.placeName(for: coordinate) ?? placeName
+            UserDefaults.standard.set(placeName, forKey: "weather.placeName")
             lastError = nil
             saveCache(coordinate)
         } catch {
@@ -108,6 +116,13 @@ final class WeatherStore {
                         ground: AppSettings.ground, windows: AppSettings.windows)
     }
 
+    /// Reverse-geocodes to a neighbourhood or town name (Apple's geocoder; nothing is sent to the weather services).
+    private static func placeName(for c: Coordinate) async -> String? {
+        let marks = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: c.latitude, longitude: c.longitude))
+        guard let m = marks?.first else { return nil }
+        return m.subLocality ?? m.locality ?? m.name
+    }
+
     // MARK: Cache
 
     private func loadCache() {
@@ -117,6 +132,8 @@ final class WeatherStore {
         recent = (try? JSONDecoder().decode(RecentWeather.self, from: c.recentData)) ?? .unknown
         fetchedAt = c.fetchedAt
         usedDeviceLocation = c.usedDeviceLocation
+        coordinate = Coordinate(latitude: c.latitude, longitude: c.longitude)
+        placeName = UserDefaults.standard.string(forKey: "weather.placeName")
         sources = (UserDefaults.standard.stringArray(forKey: "weather.sources") ?? []).compactMap(ForecastSource.init)
     }
 

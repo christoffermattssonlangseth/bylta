@@ -16,6 +16,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.preschoolLon) private var preschoolLon: Double?
     @State private var savingLocation = false
     @AppStorage(WidgetPublisher.autoMorningKey) private var morningActivity = true
+    @AppStorage(SettingsKey.locationMode) private var locationMode = 0
+    @Environment(WeatherStore.self) private var weather
 
     var body: some View {
         NavigationStack {
@@ -75,6 +77,33 @@ struct SettingsView: View {
                 .onChange(of: morningActivity) { _, on in if !on { WidgetPublisher.endMorningActivities() } }
 
                 WeatherSourcesSection()
+
+                Section {
+                    Picker("Prognos för", selection: $locationMode) {
+                        Label("Min plats", systemImage: "location.fill").tag(0)
+                        Label("Förskolan", systemImage: "building.2.fill").tag(1)
+                    }
+                    .onChange(of: locationMode) { Task { await weather.refresh() } }
+                    if let c = weather.coordinate {
+                        LabeledContent {
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(weather.placeName ?? "–")
+                                Text(String(format: "%.4f, %.4f", c.latitude, c.longitude)).font(.caption.monospacedDigit())
+                            }
+                        } label: {
+                            Label(weather.usedDeviceLocation ? String(localized: "Används nu: din plats") : String(localized: "Används nu: förskolan"),
+                                  systemImage: weather.usedDeviceLocation ? "location.fill" : "building.2.fill")
+                        }
+                    }
+                    Button {
+                        Task { await weather.refresh() }
+                    } label: {
+                        Label(weather.isLoading ? String(localized: "Hämtar…") : String(localized: "Hämta prognosen igen"), systemImage: "arrow.clockwise")
+                    }
+                    .disabled(weather.isLoading)
+                } header: { Text("Plats") } footer: {
+                    Text("Min plats: telefonens position när appen öppnas, annars förskolan. Förskolan: alltid den sparade platsen, bra om du kollar hemifrån men barnen är på förskolan.")
+                }
 
                 Section {
                     if let lat = preschoolLat, let lon = preschoolLon {
