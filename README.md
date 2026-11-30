@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" alt="Bylta icon: a beanie split between snow and rain">
+  <img src="docs/logo/bylta-logo-light.svg" width="140" alt="Bylta logo: a beanie split between snow and rain">
 </p>
 
 <h1 align="center">Bylta</h1>
@@ -72,7 +72,7 @@ Bylta/            SwiftUI app (iOS 17+; Liquid Glass on iOS 26+)
 ByltaKit/
   ByltaEngine/    Rule engine, Bayesian learning, sv/en "why" texts (pure Swift)
   SMHIClient/     snow1g forecast + metobs observations
-docs/             ARCHITECTURE.md: the full design
+docs/             ARCHITECTURE.md: the full design; logo/: editable SVG logos (light + dark)
 scripts/          install-device.sh, render-icon.sh
 ```
 
