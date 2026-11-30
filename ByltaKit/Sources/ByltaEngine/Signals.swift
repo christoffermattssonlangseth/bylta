@@ -71,6 +71,16 @@ public struct WindowSignals: Sendable, Codable, Equatable {
     public var antecedentRainMM: Double
     public var antecedentSnowMM: Double
     public var antecedentMinTemperature: Double?
+    /// Mean cloud cover in oktas; nil if SMHI didn't say.
+    public var meanCloudCover: Double?
+
+    public func isSunny(maxOktas: Double) -> Bool { (meanCloudCover ?? 8) <= maxOktas && probabilityWetFromAbove < 0.3 }
+    /// April–September, when the sun is high enough for UV to matter in Sweden.
+    public func isUVSeason(in timeZone: TimeZone) -> Bool {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        return (4...9).contains(cal.component(.month, from: start))
+    }
 }
 
 public struct DaySignals: Sendable, Codable, Equatable {
@@ -79,6 +89,8 @@ public struct DaySignals: Sendable, Codable, Equatable {
     public var trend: Double
     public var crossesZero: Bool
     public var hasRecentObservations: Bool
+    /// Time zone the windows were computed in (for season checks). Optional for older snapshots.
+    public var timeZoneIdentifier: String?
 }
 
 public struct SignalAnalyzer: Sendable {
@@ -107,7 +119,8 @@ public struct SignalAnalyzer: Sendable {
         let trend = (windows.last?.meanTemperature ?? 0) - (windows.first?.meanTemperature ?? 0)
         let temps = windows.flatMap { [$0.minTemperature, $0.maxTemperature] }
         let crosses = (temps.min() ?? 0) < 0 && (temps.max() ?? 0) > 0
-        return DaySignals(windows: windows, trend: trend, crossesZero: crosses, hasRecentObservations: day.recent.hasData)
+        return DaySignals(windows: windows, trend: trend, crossesZero: crosses, hasRecentObservations: day.recent.hasData,
+                          timeZoneIdentifier: day.timeZone.identifier)
     }
 
     // MARK: Per-hour physics
@@ -217,6 +230,7 @@ public struct SignalAnalyzer: Sendable {
             probabilityLiquid: weightSum > 0 ? pLiquid : probabilityLiquid(hours[0]),
             probabilityWetFromAbove: pAbove, expectedPrecipitationMM: expectedMM, dominantType: dominant,
             ground: ground, probabilityWetGround: pGround, icy: icy, snowOnGround: snowOnGround,
-            antecedentRainMM: rain, antecedentSnowMM: snow, antecedentMinTemperature: antecedentMin)
+            antecedentRainMM: rain, antecedentSnowMM: snow, antecedentMinTemperature: antecedentMin,
+            meanCloudCover: { let c = hours.compactMap(\.cloudCover); return c.isEmpty ? nil : c.reduce(0, +) / Double(c.count) }())
     }
 }

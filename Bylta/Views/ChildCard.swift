@@ -185,6 +185,7 @@ private struct ZoneBadge: View {
         case .wet: ("Blött", "drop.fill")
         case .winter: ("Vinter", "snowflake")
         case .inBetween: ("Gränsfall", "circle.lefthalf.filled")
+        case .mild: ("Milt", "leaf.fill")
         }
         Label(text, systemImage: icon)
             .font(.system(size: 10, weight: .semibold))

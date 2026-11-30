@@ -22,4 +22,7 @@ public enum Reason: Sendable, Codable, Equatable {
     case dryLayer(probability: Double)
     case spareMittens
     case noRecentObservations
+    case mild(maxTemperature: Double)
+    case warmRain(temperature: Double)
+    case sun(temperature: Double)
 }

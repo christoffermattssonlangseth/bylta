@@ -57,11 +57,13 @@ public struct HourlyForecast: Sendable, Codable, Equatable {
     /// 0…1. Nil when there is no precipitation (SMHI sends -9).
     public var frozenFraction: Double?
     public var precipitationType: PrecipitationType
+    /// Total cloud cover in oktas (0–8). Nil if unknown.
+    public var cloudCover: Double?
 
     public init(time: Date, intervalStart: Date? = nil, temperature: Double, relativeHumidity: Double? = 90,
                 windSpeed: Double = 2, windGust: Double? = nil, precipitationMean: Double = 0,
                 precipitationMax: Double? = nil, probabilityOfPrecipitation: Double? = nil,
-                frozenFraction: Double? = nil, precipitationType: PrecipitationType = .none) {
+                frozenFraction: Double? = nil, precipitationType: PrecipitationType = .none, cloudCover: Double? = nil) {
         self.time = time
         self.intervalStart = intervalStart ?? time.addingTimeInterval(-3600)
         self.temperature = temperature
@@ -73,6 +75,7 @@ public struct HourlyForecast: Sendable, Codable, Equatable {
         self.probabilityOfPrecipitation = probabilityOfPrecipitation
         self.frozenFraction = frozenFraction
         self.precipitationType = precipitationType
+        self.cloudCover = cloudCover
     }
 }
 

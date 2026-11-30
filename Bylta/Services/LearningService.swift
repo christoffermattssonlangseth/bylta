@@ -30,10 +30,13 @@ enum LearningService {
         existing?.forEach(context.delete)
         context.insert(DayRecord(childID: id, day: start, exposure: rec.exposure, signals: signals))
         try? context.save()
+        FamilySync.shared?.dayRecorded(child: id, day: start)
     }
 
     static func addFeedback(child: UUID, day: Date, source: FeedbackSource, answer: FeedbackAnswer, note: String?, in context: ModelContext) {
-        context.insert(FeedbackRecord(childID: child, day: dayStart(day), source: source, answer: answer, note: note))
+        let record = FeedbackRecord(childID: child, day: dayStart(day), source: source, answer: answer, note: note)
+        context.insert(record)
         try? context.save()
+        FamilySync.shared?.feedbackAdded(record.id)
     }
 }

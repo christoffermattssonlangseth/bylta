@@ -27,6 +27,7 @@ import Testing
             .changeAtLunch(from: .winterOverall, to: .linedRainGear), .notOwned(wanted: .boots(.winterBoots), using: nil),
             .childOffset(offset: -1), .woolUnderRainGear, .cold(feelsLike: -6), .packOther(.linedRainGear),
             .dryLayer(probability: 0.4), .spareMittens, .noRecentObservations,
+            .mild(maxTemperature: 12), .warmRain(temperature: 20), .sun(temperature: 24),
         ]
         for r in all {
             #expect(!sv.text(r).isEmpty)

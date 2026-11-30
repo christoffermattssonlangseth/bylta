@@ -19,6 +19,7 @@ struct H {
     var pop: Double? = 0
     var frozen: Double? = nil
     var type: PrecipitationType = .none
+    var cloud: Double? = nil
 }
 
 /// 24 hourly steps for a local day. `spec(hour)` gives each hour.
@@ -27,7 +28,7 @@ func forecastDay(_ y: Int, _ m: Int, _ d: Int, _ spec: (Int) -> H) -> [HourlyFor
         let s = spec(hour)
         return HourlyForecast(time: local(y, m, d, hour), temperature: s.t, relativeHumidity: s.rh, windSpeed: s.wind,
                               precipitationMean: s.mm, probabilityOfPrecipitation: s.pop,
-                              frozenFraction: s.frozen, precipitationType: s.type)
+                              frozenFraction: s.frozen, precipitationType: s.type, cloudCover: s.cloud)
     }
 }
 

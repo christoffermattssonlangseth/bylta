@@ -19,13 +19,24 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                FamilySection()
+
                 Section("Barn") {
                     ForEach(children) { c in
                         NavigationLink(c.name) { ChildEditView(child: c) }
                     }
-                    .onDelete { idx in idx.map { children[$0] }.forEach(context.delete) }
+                    .onDelete { idx in
+                        for c in idx.map({ children[$0] }) {
+                            FamilySync.shared?.childDeleted(c.id)
+                            context.delete(c)
+                        }
+                        try? context.save()
+                    }
                     Button("Lägg till barn", systemImage: "plus") {
-                        context.insert(ChildRecord(name: String(localized: "Nytt barn"), ageYears: 4, sortOrder: children.count))
+                        let c = ChildRecord(name: String(localized: "Nytt barn"), ageYears: 4, sortOrder: children.count)
+                        context.insert(c)
+                        try? context.save()
+                        FamilySync.shared?.childChanged(c.id)
                     }
                 }
                 Section {
@@ -56,6 +67,8 @@ struct SettingsView: View {
                 } header: { Text("Förskola") } footer: { Text("Används när telefonens plats inte är tillgänglig.") }
             }
             .navigationTitle("Inställningar")
+            .onChange(of: [morningStart, morningEnd, afternoonStart, afternoonEnd, snowOnGround]) { FamilySync.shared?.settingsChanged() }
+            .onChange(of: preschoolLat) { FamilySync.shared?.settingsChanged() }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Klar") { dismiss() } } }
         }
     }
@@ -129,5 +142,60 @@ struct ChildEditView: View {
             }
         }
         .navigationTitle(child.name)
+        .onDisappear {
+            try? context.save()
+            FamilySync.shared?.childChanged(child.id)
+        }
+    }
+}
+
+/// Share the family with another parent through iCloud.
+private struct FamilySection: View {
+    @Environment(FamilySync.self) private var family
+    @State private var confirmLeave = false
+
+    var body: some View {
+        Section {
+            if !family.iCloudAvailable {
+                Label("Logga in på iCloud i Inställningar för att dela med en annan förälder.", systemImage: "icloud.slash")
+                    .foregroundStyle(.secondary)
+            } else {
+                switch family.role {
+                case .solo:
+                    Button {
+                        Task { await family.startSharing() }
+                    } label: {
+                        Label("Dela med en annan förälder", systemImage: "person.2.fill")
+                    }
+                case .owner:
+                    LabeledContent("Delad med", value: family.participants.isEmpty
+                                   ? String(localized: "Inbjudan skickad") : family.participants.formatted(.list(type: .and)))
+                    Button {
+                        Task { await family.startSharing() }
+                    } label: {
+                        Label("Hantera delning", systemImage: "person.2.badge.gearshape.fill")
+                    }
+                case .participant:
+                    LabeledContent("Familj", value: family.ownerName.map { String(localized: "\($0)s familj") } ?? String(localized: "Delad familj"))
+                    Button("Lämna familjen", role: .destructive) { confirmLeave = true }
+                }
+                if let t = family.lastSync {
+                    LabeledContent("Synkad", value: t.formatted(.relative(presentation: .named)))
+                }
+                if let e = family.lastError {
+                    Text(e).font(.caption).foregroundStyle(.orange)
+                }
+            }
+        } header: {
+            HStack { Text("Familj"); if family.isWorking { ProgressView().controlSize(.mini) } }
+        } footer: {
+            Text("Barn, inställningar och all feedback synkas via iCloud. Båda kan svara på ”Hur blev det?” och appen lär sig av er båda.")
+        }
+        .confirmationDialog("Lämna familjen?", isPresented: $confirmLeave, titleVisibility: .visible) {
+            Button("Lämna", role: .destructive) { Task { await family.leaveFamily() } }
+        } message: {
+            Text("Du behåller en egen kopia, men den synkas inte längre.")
+        }
+        .disabled(family.isWorking)
     }
 }

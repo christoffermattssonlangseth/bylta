@@ -36,6 +36,7 @@ enum iso { static func date(from s: String) -> Date? { ISO8601DateFormatter().da
         #expect(first.probabilityOfPrecipitation == 0.23)
         #expect(first.frozenFraction == 0.47)
         #expect(first.precipitationType == .wetSnow)
+        #expect(first.cloudCover == 8)
     }
 
     @Test func handlesMissingValuesAndNoPrecipitationSentinel() throws {

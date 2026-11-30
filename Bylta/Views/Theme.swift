@@ -4,13 +4,14 @@ import ByltaEngine
 // MARK: - Mood: the whole screen takes its colours from the day's decision
 
 enum WeatherMood: Equatable {
-    case winter, wet, between, unknown
+    case winter, wet, between, mild, unknown
 
     init(zone: DecisionZone?) {
         switch zone {
         case .winter: self = .winter
         case .wet: self = .wet
         case .inBetween: self = .between
+        case .mild: self = .mild
         case nil: self = .unknown
         }
     }
@@ -30,6 +31,10 @@ enum WeatherMood: Equatable {
             [.hex(0x121016), .hex(0x17141C), .hex(0x16121A),
              .hex(0x221B29), .hex(0x1E1822), .hex(0x281D24),
              .hex(0x261F2E), .hex(0x2E2228), .hex(0x332522)]
+        case .mild:
+            [.hex(0x0E1210), .hex(0x121815), .hex(0x101512),
+             .hex(0x1A241C), .hex(0x161E19), .hex(0x1E251B),
+             .hex(0x22301F), .hex(0x1D2A20), .hex(0x2A2E1E)]
         case .unknown:
             [.hex(0x0F1115), .hex(0x14171C), .hex(0x111317),
              .hex(0x1A1E25), .hex(0x16191F), .hex(0x1B1F26),
@@ -42,6 +47,7 @@ enum WeatherMood: Equatable {
         case .winter: .hex(0x9DB4E0)
         case .wet: .hex(0x88C4BB)
         case .between: .hex(0xD9B08C)
+        case .mild: .hex(0xA9C99A)
         case .unknown: .hex(0xC8CDD5)
         }
     }
@@ -109,6 +115,9 @@ enum Look {
         case .winterOverall: "snowflake"
         case .linedRainGear: "umbrella.fill"
         case .rainGear: "cloud.rain.fill"
+        case .softshell: "wind"
+        case .lightJacket: "leaf.fill"
+        case .noJacket: "sun.max.fill"
         }
     }
 
@@ -117,6 +126,9 @@ enum Look {
         case .winterOverall: [.hex(0x5873A8), .hex(0x4E5791)]
         case .linedRainGear: [.hex(0x3F8A84), .hex(0x386F8F)]
         case .rainGear: [.hex(0x4A86A3), .hex(0x3F8C96)]
+        case .softshell: [.hex(0x6B7F95), .hex(0x56708A)]
+        case .lightJacket: [.hex(0x6E8F6A), .hex(0x5B7E63)]
+        case .noJacket: [.hex(0xB08A55), .hex(0x9A7550)]
         }
         return LinearGradient(colors: c, startPoint: .topLeading, endPoint: .bottomTrailing)
     }
@@ -134,9 +146,16 @@ enum Look {
 
     static func emoji(_ b: BaseLayer) -> String { "🐑" }
     static func emoji(_ m: MidLayer) -> String { "🧶" }
-    static func emoji(_ h: Hat) -> String { "🧢" }
+    static func emoji(_ h: Hat) -> String { h == .sun ? "👒" : "🧢" }
     static func emoji(_ m: Mittens) -> String { "🧤" }
-    static func emoji(_ b: Boots) -> String { b == .winterBoots ? "🥾" : "👢" }
+    static func emoji(_ b: Boots) -> String {
+        switch b {
+        case .winterBoots: "🥾"
+        case .rubberBoots, .linedRubberBoots: "👢"
+        case .sneakers: "👟"
+        case .sandals: "🩴"
+        }
+    }
     static func emoji(_ p: PackItem) -> String {
         switch p {
         case .spareMittens: "🧤"
@@ -144,6 +163,8 @@ enum Look {
         case .dryLayer: "👕"
         case .spareHat: "🧢"
         case .otherOuterwear: "🧥"
+        case .sunscreen: "🧴"
+        case .waterBottle: "🚰"
         }
     }
 }

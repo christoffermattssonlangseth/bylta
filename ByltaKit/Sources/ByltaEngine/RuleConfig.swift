@@ -71,6 +71,34 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     /// Changing outerwear at lunch must save at least this much discomfort to be suggested.
     public var lunchSwapMinGain = 1.0
 
+    // MARK: Spring, summer, autumn
+    /// From this effective temperature (and not wet/winter) the day is "mild": lighter outerwear is weighed,
+    /// and the other set is only packed when the scenarios call for it.
+    public var mildFrom = 5.0
+    /// Rain above this effective temperature no longer forces rain gear; it is weighed instead.
+    public var warmRainFrom = 16.0
+    public var unlinedRainGearWarmFrom = 18.0
+    public var softshellCoolFrom = 5.0
+    public var softshellWarmFrom = 15.0
+    public var lightJacketCoolFrom = 12.0
+    public var lightJacketWarmFrom = 21.0
+    public var noJacketCoolFrom = 18.0
+    /// Rain gear doesn't breathe: discomfort per °C above `rainGearSweatFrom` (lined gear sweats more).
+    public var rainGearSweatFrom = 4.0
+    public var rainGearSweatPerDegree = 0.08
+    public var linedRainGearSweatPerDegree = 0.12
+    public var coolCostPerDegree = 0.7
+    /// Getting wet hurts less when it's warm: wet costs scale linearly down to this floor at `wetHarmlessFrom`.
+    public var wetHarmlessFrom = 22.0
+    public var warmWetCostFloor = 0.25
+    /// Mean cloud cover (oktas) at or below which a window counts as sunny.
+    public var sunnyMaxOktas = 3.0
+    public var sunHatFrom = 15.0
+    public var thinGlovesFrom = 3.0
+    public var sneakersFrom = 8.0
+    public var sandalsFrom = 20.0
+    public var waterBottleFrom = 22.0
+
     // MARK: Layers and accessories (effective °C)
     public var woolBaseBelow = 10.0
     public var overallFleeceBelow = -8.0

@@ -12,6 +12,16 @@
         }
       }
     },
+    "%@s familj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s family"
+          }
+        }
+      }
+    },
     "%lld %% av scenarierna talar för detta": {
       "localizations": {
         "en": {
@@ -92,6 +102,26 @@
         }
       }
     },
+    "Barn, inställningar och all feedback synkas via iCloud. Båda kan svara på ”Hur blev det?” och appen lär sig av er båda.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Children, settings and all feedback sync through iCloud. Both of you can answer \"How was it?\" and the app learns from both of you."
+          }
+        }
+      }
+    },
+    "Barnen och inställningarna på den här telefonen ersätts av familjens. Allt synkas sedan mellan er.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The children and settings on this phone are replaced by the family's. After that everything syncs between you."
+          }
+        }
+      }
+    },
     "Bayesiansk uppdatering: varje svar flyttar och smalnar av uppskattningen. Pedagogers svar väger tyngst, barnens lättast.": {
       "localizations": {
         "en": {
@@ -152,6 +182,16 @@
         }
       }
     },
+    "Bylta: vår familj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylta: our family"
+          }
+        }
+      }
+    },
     "Byt till %@ efter lunch": {
       "localizations": {
         "en": {
@@ -162,12 +202,52 @@
         }
       }
     },
+    "Dela med en annan förälder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share with another parent"
+          }
+        }
+      }
+    },
+    "Delad familj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared family"
+          }
+        }
+      }
+    },
+    "Delad med": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared with"
+          }
+        }
+      }
+    },
     "Din bedömning": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your judgement"
+          }
+        }
+      }
+    },
+    "Du behåller en egen kopia, men den synkas inte längre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You keep your own copy, but it no longer syncs."
           }
         }
       }
@@ -188,6 +268,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afternoon until"
+          }
+        }
+      }
+    },
+    "Familj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Family"
           }
         }
       }
@@ -252,12 +342,42 @@
         }
       }
     },
+    "Gå med": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join"
+          }
+        }
+      }
+    },
+    "Gå med i familjen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join the family?"
+          }
+        }
+      }
+    },
     "Gården": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The yard"
+          }
+        }
+      }
+    },
+    "Hantera delning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage sharing"
           }
         }
       }
@@ -328,6 +448,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tomorrow"
+          }
+        }
+      }
+    },
+    "Inbjudan skickad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation sent"
           }
         }
       }
@@ -422,6 +552,16 @@
         }
       }
     },
+    "Logga in på iCloud i Inställningar för att dela med en annan förälder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to iCloud in Settings to share with another parent."
+          }
+        }
+      }
+    },
     "Lägg till barn": {
       "localizations": {
         "en": {
@@ -442,12 +582,52 @@
         }
       }
     },
+    "Lämna": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave"
+          }
+        }
+      }
+    },
+    "Lämna familjen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the family"
+          }
+        }
+      }
+    },
+    "Lämna familjen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the family?"
+          }
+        }
+      }
+    },
     "Marken %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Ground %@"
+          }
+        }
+      }
+    },
+    "Milt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mild"
           }
         }
       }
@@ -538,6 +718,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save current location as preschool"
+          }
+        }
+      }
+    },
+    "Synkad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synced"
           }
         }
       }

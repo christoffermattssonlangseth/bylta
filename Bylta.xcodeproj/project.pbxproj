@@ -189,10 +189,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Bylta.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Bylta;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Bylta använder din plats för att hämta SMHI:s prognos där barnen är.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -203,7 +205,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = se.bylta.app;
+				PRODUCT_BUNDLE_IDENTIFIER = se.bylta.app.7R6QL53THM;
+				DEVELOPMENT_TEAM = 7R6QL53THM;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
@@ -215,10 +218,12 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Bylta.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Bylta;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Bylta använder din plats för att hämta SMHI:s prognos där barnen är.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -229,7 +234,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = se.bylta.app;
+				PRODUCT_BUNDLE_IDENTIFIER = se.bylta.app.7R6QL53THM;
+				DEVELOPMENT_TEAM = 7R6QL53THM;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;

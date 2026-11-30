@@ -42,11 +42,11 @@ import ByltaEngine
     var exposureData: Data
     var signalsData: Data
 
-    init(childID: UUID, day: Date, exposure: DayExposure, signals: DaySignals) {
+    init(childID: UUID, day: Date, exposure: DayExposure?, signals: DaySignals?) {
         self.childID = childID
         self.day = day
-        self.exposureData = (try? JSONEncoder().encode(exposure)) ?? Data()
-        self.signalsData = (try? JSONEncoder().encode(signals)) ?? Data()
+        self.exposureData = exposure.flatMap { try? JSONEncoder().encode($0) } ?? Data()
+        self.signalsData = signals.flatMap { try? JSONEncoder().encode($0) } ?? Data()
     }
 
     var exposure: DayExposure? { try? JSONDecoder().decode(DayExposure.self, from: exposureData) }

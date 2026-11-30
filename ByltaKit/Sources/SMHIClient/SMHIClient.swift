@@ -155,7 +155,8 @@ public actor SMHIClient {
                 precipitationMax: v("precipitation_amount_max"),
                 probabilityOfPrecipitation: v("probability_of_precipitation").map { min(max($0 / 100, 0), 1) },
                 frozenFraction: frozen,
-                precipitationType: PrecipitationType(smhiCode: v("predominant_precipitation_type_at_surface").map { Int($0) }))
+                precipitationType: PrecipitationType(smhiCode: v("predominant_precipitation_type_at_surface").map { Int($0) }),
+                cloudCover: v("cloud_area_fraction"))
         }
         return Forecast(createdTime: dto.createdTime, referenceTime: dto.referenceTime,
                         point: Coordinate(latitude: dto.geometry.coordinates[1], longitude: dto.geometry.coordinates[0]),

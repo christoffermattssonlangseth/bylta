@@ -4,6 +4,7 @@ import ByltaEngine
 
 struct TodayView: View {
     @Environment(WeatherStore.self) private var weather
+    @Environment(FamilySync.self) private var family
     @Environment(\.modelContext) private var context
     @Query(sort: \ChildRecord.sortOrder) private var children: [ChildRecord]
     @Query private var feedback: [FeedbackRecord]   // observed so cards refresh after feedback
@@ -67,10 +68,23 @@ struct TodayView: View {
             .scrollIndicators(.hidden)
             .background { MoodBackground(mood: mood) }
             .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await weather.refresh() }
+            .refreshable {
+                async let w: Void = weather.refresh()
+                async let f: Void = family.syncNow()
+                _ = await (w, f)
+            }
             .task { await weather.refreshIfStale() }
             .task(id: recordKey) { recordToday() }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .alert("Gå med i familjen?", isPresented: Binding(
+                get: { family.pendingInvite != nil },
+                set: { if !$0 { family.pendingInvite = nil } })
+            ) {
+                Button("Gå med") { Task { await family.acceptInvite() } }
+                Button("Avbryt", role: .cancel) { family.pendingInvite = nil }
+            } message: {
+                Text("Barnen och inställningarna på den här telefonen ersätts av familjens. Allt synkas sedan mellan er.")
+            }
             .sheet(item: $feedbackFor) { c in
                 FeedbackSheet(child: c, day: .now)
                     .presentationDetents([.medium, .large])

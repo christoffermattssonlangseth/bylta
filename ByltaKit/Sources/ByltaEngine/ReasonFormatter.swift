@@ -31,6 +31,9 @@ public struct ReasonFormatter: Sendable {
         case .winterOverall: t("Vinteroverall", "Winter overall")
         case .linedRainGear: t("Fodrade galonkläder", "Lined rain gear")
         case .rainGear: t("Galonkläder", "Rain gear")
+        case .softshell: t("Skaljacka + skalbyxor", "Softshell jacket + trousers")
+        case .lightJacket: t("Tunn jacka", "Light jacket")
+        case .noJacket: t("Ingen jacka", "No jacket")
         }
     }
     public func name(_ b: BaseLayer) -> String? {
@@ -48,11 +51,13 @@ public struct ReasonFormatter: Sendable {
         case .none: nil
         case .thin: t("Tunn mössa", "Thin hat")
         case .thick: t("Tjock mössa", "Thick hat")
+        case .sun: t("Solhatt", "Sun hat")
         }
     }
     public func name(_ m: Mittens) -> String? {
         switch m {
         case .none: nil
+        case .thin: t("Tunna vantar", "Thin gloves")
         case .linedWaterproof: t("Fodrade vattentäta vantar", "Lined waterproof mittens")
         case .woolPlusWaterproof: t("Ullvantar + skalvantar", "Wool mittens + waterproof shells")
         }
@@ -62,6 +67,8 @@ public struct ReasonFormatter: Sendable {
         case .rubberBoots: t("Gummistövlar", "Rubber boots")
         case .linedRubberBoots: t("Fodrade gummistövlar", "Lined rubber boots")
         case .winterBoots: t("Vinterkängor", "Winter boots")
+        case .sneakers: t("Gympaskor", "Trainers")
+        case .sandals: t("Sandaler", "Sandals")
         }
     }
     public func name(_ p: PackItem, other: Outerwear? = nil) -> String {
@@ -71,6 +78,8 @@ public struct ReasonFormatter: Sendable {
         case .spareWoolSocks: t("Extra ullstrumpor", "Spare wool socks")
         case .dryLayer: t("Torrt ombyte (underställ + byxor)", "Dry change (base layer + trousers)")
         case .spareHat: t("Extra mössa", "Spare hat")
+        case .sunscreen: t("Solkräm", "Sunscreen")
+        case .waterBottle: t("Vattenflaska", "Water bottle")
         case .otherOuterwear: other.map { t("Packa även: \(name($0).lowercased())", "Also pack: \(name($0).lowercased())") } ?? t("Det andra setet", "The other set")
         }
     }
@@ -178,6 +187,13 @@ public struct ReasonFormatter: Sendable {
             return t("\(pct(p)) risk att bli blöt, så packa torrt ombyte.", "\(pct(p)) chance of getting wet, so pack a dry change.")
         case .spareMittens:
             return t("Vantar blir alltid blöta.", "Mittens always get wet.")
+        case let .mild(maxT):
+            return t("Milt och torrt (\(temp(maxT))), så lättare kläder räcker.", "Mild and dry (\(temp(maxT))), so lighter clothes will do.")
+        case let .warmRain(temp):
+            return t("Varmt regn (\(self.temp(temp))): att bli blöt gör inget, men galonkläderna ligger i väskan.",
+                     "Warm rain (\(self.temp(temp))): getting wet is fine, and the rain gear is in the bag.")
+        case let .sun(maxT):
+            return t("Sol och \(temp(maxT)): solhatt och solkräm.", "Sunny and \(temp(maxT)): sun hat and sunscreen.")
         case .noRecentObservations:
             return t("Inga observationer från senaste dygnet; markläget är osäkert.",
                      "No observations from the last 24 h; ground state is uncertain.")
