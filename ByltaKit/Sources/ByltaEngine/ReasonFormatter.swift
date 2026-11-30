@@ -192,6 +192,9 @@ public struct ReasonFormatter: Sendable {
         case let .warmRain(temp):
             return t("Varmt regn (\(self.temp(temp))): att bli blöt gör inget, men galonkläderna ligger i väskan.",
                      "Warm rain (\(self.temp(temp))): getting wet is fine, and the rain gear is in the bag.")
+        case let .rawCold(temp, rh, by):
+            return t("Rått: \(self.temp(temp)), \(Int(rh.rounded())) % luftfuktighet och mulet. Känns ungefär \(String(format: "%.1f", by).replacingOccurrences(of: ".", with: ",")) °C kallare än termometern.",
+                     "Raw: \(self.temp(temp)), \(Int(rh.rounded())) % humidity and overcast. Feels about \(String(format: "%.1f", by)) °C colder than the thermometer.")
         case let .sun(maxT):
             return t("Sol och \(temp(maxT)): solhatt och solkräm.", "Sunny and \(temp(maxT)): sun hat and sunscreen.")
         case .noRecentObservations:

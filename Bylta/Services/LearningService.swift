@@ -56,7 +56,8 @@ enum LearningService {
 
     /// An engine that knows what the family has learned about each outfit.
     static func engine(in context: ModelContext) -> RecommendationEngine {
-        RecommendationEngine(config: AppSettings.ruleConfig, outfitShifts: fit(in: context).outfitShiftMeans)
+        let f = fit(in: context)
+        return RecommendationEngine(config: AppSettings.ruleConfig, outfitShifts: f.outfitShiftMeans, rawnessEffect: f.rawness.mean)
     }
 
     static func profile(for child: ChildRecord, in context: ModelContext) -> (ChildProfile, [LearningStep]) {

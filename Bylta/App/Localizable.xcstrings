@@ -832,6 +832,16 @@
         }
       }
     },
+    "Hur många grader kallare en fuktig, mulen dag runt noll känns för era barn. Börjar på 1,5 °C och lär sig av er feedback: fryser barnen på råa dagar men inte på torra vid samma temperatur, växer den.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many degrees colder a damp, overcast day around zero feels for your children. Starts at 1.5 °C and learns from your feedback: if the kids are cold on raw days but not on dry days at the same temperature, it grows."
+          }
+        }
+      }
+    },
     "Hur var dagen för %@?": {
       "localizations": {
         "en": {
@@ -1378,6 +1388,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The ring on the card is the posterior probability that the choice is best. Under Why? you see the whole distribution."
+          }
+        }
+      }
+    },
+    "Rå kyla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raw cold"
+          }
+        }
+      }
+    },
+    "Rå kyla (rått, ruggigt)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raw cold (damp and grey)"
           }
         }
       }

@@ -75,6 +75,9 @@ public struct WindowSignals: Sendable, Codable, Equatable {
     public var meanCloudCover: Double?
     /// Largest forecast temperature spread (°C) in the window, when several sources were blended.
     public var temperatureSpread: Double?
+    /// How raw the window is (0–1): damp, overcast, near zero. Optional so older snapshots still decode.
+    public var rawness: Double?
+    public var meanHumidity: Double?
 
     public func isSunny(maxOktas: Double) -> Bool { (meanCloudCover ?? 8) <= maxOktas && probabilityWetFromAbove < 0.3 }
     /// April–September, when the sun is high enough for UV to matter in Sweden.
@@ -234,6 +237,13 @@ public struct SignalAnalyzer: Sendable {
             ground: ground, probabilityWetGround: pGround, icy: icy, snowOnGround: snowOnGround,
             antecedentRainMM: rain, antecedentSnowMM: snow, antecedentMinTemperature: antecedentMin,
             meanCloudCover: { let c = hours.compactMap(\.cloudCover); return c.isEmpty ? nil : c.reduce(0, +) / Double(c.count) }(),
-            temperatureSpread: hours.compactMap(\.temperatureSpread).max())
+            temperatureSpread: hours.compactMap(\.temperatureSpread).max(),
+            rawness: {
+                let rh = hours.compactMap(\.relativeHumidity)
+                let cc = hours.compactMap(\.cloudCover)
+                return config.rawness(temperature: meanT, humidity: rh.isEmpty ? nil : rh.reduce(0, +) / Double(rh.count),
+                                      cloudOktas: cc.isEmpty ? nil : cc.reduce(0, +) / Double(cc.count))
+            }(),
+            meanHumidity: { let rh = hours.compactMap(\.relativeHumidity); return rh.isEmpty ? nil : rh.reduce(0, +) / Double(rh.count) }())
     }
 }

@@ -122,6 +122,22 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var linedBootsBelow = 4.0
     public var dryLayerIfWetAbove = 0.3
 
+    // MARK: Raw cold ("rått", "ruggigt")
+    /// Effective temperature is lowered by ρ·r, where r ∈ [0, 1] is how raw a window is (near-saturated air under
+    /// an overcast sky, a few degrees either side of zero). ρ is learned; this is its prior (°C at full rawness),
+    /// motivated by thermal-comfort models that account for humidity and missing solar radiation (UTCI).
+    public var rawnessPriorMean = 1.5
+    public var rawnessPriorSD = 1.0
+
+    /// How raw a window is, from 0 to 1.
+    public func rawness(temperature t: Double, humidity rh: Double?, cloudOktas: Double?) -> Double {
+        guard let rh else { return 0 }
+        let temp: Double = t < -3 || t > 7 ? 0 : (t < -1 ? (t + 3) / 2 : (t > 5 ? (7 - t) / 2 : 1))
+        let humid = min(1, max(0, (rh - 75) / 20))
+        let overcast = cloudOktas.map { min(1, max(0, ($0 - 4) / 4)) } ?? 0.5
+        return temp * humid * (0.5 + 0.5 * overcast)
+    }
+
     // MARK: Learning
     /// Prior SD (°C) of a child's comfort offset.
     public var offsetPriorSD = 1.5

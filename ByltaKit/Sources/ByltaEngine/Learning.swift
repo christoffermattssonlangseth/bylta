@@ -45,15 +45,18 @@ public struct DayExposure: Sendable, Codable, Equatable {
     public var coldestFeelsLike: Double
     public var warmestTemperature: Double
     public var probabilityWet: Double
+    /// How raw the day was (0–1); nil for records made before raw cold was modelled.
+    public var rawness: Double?
 
     public init(date: Date, outerwear: Outerwear, comfortMargin: Double, coldestFeelsLike: Double,
-                warmestTemperature: Double, probabilityWet: Double) {
+                warmestTemperature: Double, probabilityWet: Double, rawness: Double? = nil) {
         self.date = date
         self.outerwear = outerwear
         self.comfortMargin = comfortMargin
         self.coldestFeelsLike = coldestFeelsLike
         self.warmestTemperature = warmestTemperature
         self.probabilityWet = probabilityWet
+        self.rawness = rawness
     }
 }
 

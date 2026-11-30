@@ -43,9 +43,12 @@ public struct RecommendationEngine: Sendable {
     public var config: RuleConfig
     /// Posterior-mean outfit shifts (°C) learned by `FamilyModel`: + the outfit performs warmer than its nominal band.
     public var outfitShifts: [Outerwear: Double]
-    public init(config: RuleConfig = .default, outfitShifts: [Outerwear: Double] = [:]) {
+    /// Learned raw-cold effect ρ (°C at full rawness); the prior mean when nothing has been learned.
+    public var rawnessEffect: Double
+    public init(config: RuleConfig = .default, outfitShifts: [Outerwear: Double] = [:], rawnessEffect: Double? = nil) {
         self.config = config
         self.outfitShifts = outfitShifts
+        self.rawnessEffect = rawnessEffect ?? config.rawnessPriorMean
     }
 
     /// Gauss–Hermite nodes and weights (5 points) for integrating over a Normal.
@@ -77,7 +80,10 @@ public struct RecommendationEngine: Sendable {
         // Forecast uncertainty: the larger of the typical error and the sources' disagreement.
         let forecastSD = max(config.forecastTemperatureSD, ws.compactMap(\.temperatureSpread).max() ?? 0)
         let sigma = (pow(child.offsetSD, 2) + pow(forecastSD, 2)).squareRoot()
-        let feelsMin = ws.map(\.feelsLike).min()!
+        // Raw cold: damp, overcast air near zero feels colder than wind chill alone says.
+        let rawFeels = ws.map { $0.feelsLike - rawnessEffect * ($0.rawness ?? 0) }
+        let feelsMin = rawFeels.min()!
+        let maxRawness = ws.compactMap(\.rawness).max() ?? 0
         let eMin = feelsMin + mu
         let candidates: [Outerwear] = Outerwear.allCases
 
@@ -90,7 +96,7 @@ public struct RecommendationEngine: Sendable {
             scenarios.append(Scenario(weight: w * (1 - pDay), theta: theta, wet: false))
         }
         func windowCost(_ o: Outerwear, _ i: Int, theta: Double, wet: Bool) -> Double {
-            let e = ws[i].feelsLike + theta
+            let e = rawFeels[i] + theta
             var c = thermalCost(o, effective: e)
             if wet && !o.isWaterproof && pDay > 0 {
                 let soak = config.overallWetFromAboveCost * min(1, pAbove[i] / pDay)
@@ -228,6 +234,10 @@ public struct RecommendationEngine: Sendable {
                 outerWhy.append(.mild(maxTemperature: ws.map(\.maxTemperature).max()!))
             }
         }
+        if maxRawness >= 0.5, let w = ws.max(by: { ($0.rawness ?? 0) < ($1.rawness ?? 0) }) {
+            outerWhy.append(.rawCold(temperature: w.meanTemperature, humidity: w.meanHumidity ?? 90,
+                                     feelsColderBy: rawnessEffect * maxRawness))
+        }
         if abs(mu) >= 0.5 { outerWhy.append(.childOffset(offset: mu)) }
         if !signals.hasRecentObservations { outerWhy.append(.noRecentObservations) }
 
@@ -296,9 +306,10 @@ public struct RecommendationEngine: Sendable {
         if ws.map(\.feelsLike).max()! + mu >= config.waterBottleFrom { pack.append(.waterBottle) }
 
         let margin = comfortMargin(outerwear, effective: feelsMin + child.baseOffset)
+        // Store wind chill and rawness separately, so learning can tell the two apart.
         let exposure = DayExposure(date: date, outerwear: outerwear, comfortMargin: margin,
-                                   coldestFeelsLike: feelsMin, warmestTemperature: ws.map(\.maxTemperature).max()!,
-                                   probabilityWet: pDay)
+                                   coldestFeelsLike: ws.map(\.feelsLike).min()!, warmestTemperature: ws.map(\.maxTemperature).max()!,
+                                   probabilityWet: pDay, rawness: maxRawness)
 
         return ChildRecommendation(
             childID: child.id, childName: child.name, zone: zone, outerwear: outerwear, confidence: confidence,

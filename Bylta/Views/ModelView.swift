@@ -42,6 +42,14 @@ struct ModelView: View {
             PriorSourcesSection(formatter: f, learned: fit.outfitShifts[.linedRainGear])
 
             Section {
+                OffsetChart(title: String(localized: "Rå kyla"), belief: fit.rawness, base: 0,
+                            prior: ComfortBelief(mean: RuleConfig.default.rawnessPriorMean, sd: RuleConfig.default.rawnessPriorSD), formatter: f,
+                            showVerdict: false)
+            } header: { Text("Rå kyla (rått, ruggigt)") } footer: {
+                Text("Hur många grader kallare en fuktig, mulen dag runt noll känns för era barn. Börjar på 1,5 °C och lär sig av er feedback: fryser barnen på råa dagar men inte på torra vid samma temperatur, växer den.")
+            }
+
+            Section {
                 OutfitShiftChart(shifts: fit.outfitShifts, formatter: f)
             } header: { Text("Ytterkläderna") } footer: {
                 Text("Hur mycket varmare (+) eller kallare (−) varje plagg har visat sig vara än appens antagande, med 80 % osäkerhetsintervall. Lär sig från svar som gavs när plagget bars.")
@@ -98,6 +106,7 @@ private struct OffsetChart: View {
     let base: Double
     let prior: ComfortBelief
     let formatter: ReasonFormatter
+    var showVerdict = true
 
     var body: some View {
         let shown = ComfortBelief.grid.indices.filter { abs(ComfortBelief.grid[$0]) <= 5 }
@@ -127,8 +136,10 @@ private struct OffsetChart: View {
             .chartYAxis(.hidden)
             .chartXAxis { AxisMarks(values: [-4, -2, 0, 2, 4]) { AxisValueLabel() } }
             .frame(height: 90)
-            Text(belief.mean + base < -0.25 ? "Fryser lätt" : belief.mean + base > 0.25 ? "Går varmt" : "Som de flesta")
-                .font(.caption).foregroundStyle(.secondary)
+            if showVerdict {
+                Text(belief.mean + base < -0.25 ? "Fryser lätt" : belief.mean + base > 0.25 ? "Går varmt" : "Som de flesta")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding(.vertical, 4)
     }

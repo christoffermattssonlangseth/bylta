@@ -82,7 +82,7 @@ import Foundation
     @Test func spreadWidensTheScenarios() {
         // Identical mean, but sources disagree: confidence must drop on a borderline day.
         func day(spread: Double?) -> DayInput {
-            let fc = forecastDay(2026, 12, 15) { _ in H(t: 2.5, rh: 85, wind: 1) }.map { h -> HourlyForecast in
+            let fc = forecastDay(2026, 12, 15) { _ in H(t: 2.5, rh: 60, wind: 1) }.map { h -> HourlyForecast in
                 var h = h; h.temperatureSpread = spread; return h
             }
             return DayInput(date: local(2026, 12, 15, 7), forecast: fc, recent: observedNight(2026, 12, 15) { _ in (t: 0, mm: 0) })

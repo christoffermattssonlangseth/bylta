@@ -25,4 +25,5 @@ public enum Reason: Sendable, Codable, Equatable {
     case mild(maxTemperature: Double)
     case warmRain(temperature: Double)
     case sun(temperature: Double)
+    case rawCold(temperature: Double, humidity: Double, feelsColderBy: Double)
 }

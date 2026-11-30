@@ -49,6 +49,8 @@ public struct FamilyModel: Sendable {
         public var steps: [UUID: [LearningStep]]
         /// Number of feedback days the fit used.
         public var days: Int
+        /// Posterior over the raw-cold effect ρ (°C at full rawness).
+        public var rawness: ComfortBelief = ComfortBelief(mean: RuleConfig.default.rawnessPriorMean, sd: RuleConfig.default.rawnessPriorSD)
 
         public var outfitShiftMeans: [Outerwear: Double] { outfitShifts.mapValues(\.mean) }
     }
@@ -96,11 +98,16 @@ public struct FamilyModel: Sendable {
     }
 
     /// Log-likelihood over the θ grid for one child, given outfit shifts.
-    private func comfortLogLik(_ days: [FeedbackDay], child: ChildProfile, shifts: [Outerwear: Double]) -> [Double] {
+    /// Effective temperature of a day for the margin: wind chill − ρ·rawness + parent setting + garment shift.
+    private func effective(_ e: DayExposure, child: ChildProfile, shift: Double, rho: Double) -> Double {
+        e.coldestFeelsLike - rho * (e.rawness ?? 0) + child.baseOffset + shift
+    }
+
+    private func comfortLogLik(_ days: [FeedbackDay], child: ChildProfile, shifts: [Outerwear: Double], rho: Double) -> [Double] {
         var ll = Array(repeating: 0.0, count: Self.grid.count)
         for day in days {
             let e = day.exposure
-            let d = config.comfortMargin(e.outerwear, effective: e.coldestFeelsLike + child.baseOffset + (shifts[e.outerwear] ?? 0))
+            let d = config.comfortMargin(e.outerwear, effective: effective(e, child: child, shift: shifts[e.outerwear] ?? 0, rho: rho))
             let scale = Learner.dayScale(day.reports)
             for r in day.reports where r.answer != .gotWet {
                 let power = r.source.weight * scale
@@ -128,10 +135,13 @@ public struct FamilyModel: Sendable {
         var shifts: [Outerwear: Double] = shiftPosteriors.mapValues(\.mean)
         var childPosteriors: [UUID: ComfortBelief] = [:]
         var family = ComfortBelief(mean: 0, sd: config.familyShiftSD)
+        let rhoPrior = ComfortBelief(mean: config.rawnessPriorMean, sd: config.rawnessPriorSD)
+        var rawness = rhoPrior
+        var rho = rawness.mean
 
         for _ in 0..<max(1, learnOutfitShifts ? rounds : 1) {
             // 1. Child likelihoods and their marginal evidence about δ.
-            let ll = members.map { comfortLogLik($0.days, child: $0.child, shifts: shifts) }
+            let ll = members.map { comfortLogLik($0.days, child: $0.child, shifts: shifts, rho: rho) }
             let m: [[Double]] = ll.map { l in kernel.map { row in logSumExp(zip(row, l).map(+)) } }
             let total = (0..<g.count).map { j in logPriorDelta[j] + m.reduce(0) { $0 + $1[j] } }
             family = ComfortBelief(logWeights: total)
@@ -158,7 +168,7 @@ public struct FamilyModel: Sendable {
                         for r in day.reports where r.answer != .gotWet {
                             any = true
                             for (k, beta) in g.enumerated() {
-                                let d = config.comfortMargin(o, effective: day.exposure.coldestFeelsLike + member.child.baseOffset + beta)
+                                let d = config.comfortMargin(o, effective: effective(day.exposure, child: member.child, shift: beta, rho: rho))
                                 let p = Learner.comfortLikelihood(r.answer, u: d + theta, tau: config.feedbackTau, noise: r.source.comfortNoise)
                                 lp[k] += r.source.weight * scale * log(max(p, 1e-12))
                             }
@@ -169,6 +179,28 @@ public struct FamilyModel: Sendable {
                 shiftPosteriors[o] = post
                 shifts[o] = post.mean
             }
+
+            // 4. The raw-cold effect ρ, from days with some rawness, conditioning on θ̂ and β̂.
+            var lp = g.map { logNormal($0, config.rawnessPriorMean, config.rawnessPriorSD) }
+            var any = false
+            for member in members {
+                let theta = childPosteriors[member.child.id]?.mean ?? 0
+                for day in member.days where (day.exposure.rawness ?? 0) > 0.05 {
+                    let scale = Learner.dayScale(day.reports)
+                    for r in day.reports where r.answer != .gotWet {
+                        any = true
+                        for (k, rhoK) in g.enumerated() {
+                            let o = day.exposure.outerwear
+                            let d = config.comfortMargin(o, effective: effective(day.exposure, child: member.child,
+                                                                                 shift: shifts[o] ?? 0, rho: rhoK))
+                            let p = Learner.comfortLikelihood(r.answer, u: d + theta, tau: config.feedbackTau, noise: r.source.comfortNoise)
+                            lp[k] += r.source.weight * scale * log(max(p, 1e-12))
+                        }
+                    }
+                }
+            }
+            rawness = any ? ComfortBelief(logWeights: lp) : rhoPrior
+            rho = rawness.mean
         }
 
         var profiles: [UUID: ChildProfile] = [:]
@@ -182,6 +214,6 @@ public struct FamilyModel: Sendable {
             profiles[c.id] = c
         }
         return Fit(profiles: profiles, family: family, outfitShifts: shiftPosteriors, steps: [:],
-                   days: members.reduce(0) { $0 + $1.days.count })
+                   days: members.reduce(0) { $0 + $1.days.count }, rawness: rawness)
     }
 }
