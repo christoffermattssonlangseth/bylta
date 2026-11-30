@@ -208,23 +208,7 @@ struct ChildEditView: View {
             } header: { Text("Vad appen har lärt sig") } footer: {
                 Text("Bayesiansk uppdatering: varje svar flyttar och smalnar av uppskattningen. Pedagogers svar väger tyngst, barnens lättast. Syskon lär av varandra via en gemensam familjeeffekt. Se Modellen för diagram.")
             }
-            Section("Historik") {
-                if history.isEmpty { Text("Ingen feedback ännu.").foregroundStyle(.secondary) }
-                ForEach(Array(history.reversed().enumerated()), id: \.offset) { _, step in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(step.date.formatted(date: .abbreviated, time: .omitted)).font(.subheadline.weight(.semibold))
-                        Text(step.reports.map { "\(formatter.name($0.source)): \(formatter.name($0.answer))" }.joined(separator: " · "))
-                            .font(.callout)
-                        ForEach(step.reports.compactMap(\.note), id: \.self) { Text("”\($0)”").font(.caption).italic() }
-                        Text("\(formatter.temp(step.offsetBefore)) → \(formatter.temp(step.offsetAfter))  (± \(String(format: "%.1f", step.sdAfter)))")
-                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                        if step.leakyRainGearSuspected {
-                            Label("Blöt trots galonkläder flera gånger: kolla sömmar och att jackan går utanpå byxorna.", systemImage: "exclamationmark.triangle")
-                                .font(.caption).foregroundStyle(.orange)
-                        }
-                    }
-                }
-            }
+            HistorySection(child: child, steps: history, formatter: formatter)
         }
         .navigationTitle(child.name)
         .onChange(of: child.ownedItemsData) { LearningService.invalidate() }
@@ -332,6 +316,64 @@ private struct PreschoolRulesSection: View {
         .onChange(of: linedFrom) {
             LearningService.invalidate()
             FamilySync.shared?.settingsChanged()
+        }
+    }
+}
+
+/// Every graded day, newest first: what the child wore, how it felt, what each of you said and how the model moved.
+/// Swipe a grading to remove it (e.g. a mis-tap); the model refits without it.
+private struct HistorySection: View {
+    let child: ChildRecord
+    let steps: [LearningStep]
+    let formatter: ReasonFormatter
+    @Environment(\.modelContext) private var context
+    @Query(sort: \FeedbackRecord.createdAt) private var feedback: [FeedbackRecord]
+    @Query private var dayRecords: [DayRecord]
+
+    var body: some View {
+        let mine = feedback.filter { $0.childID == child.id }
+        let days = Dictionary(grouping: mine, by: \.day).sorted { $0.key > $1.key }
+        let rho = LearningService.fit(in: context).rawness.mean
+        if days.isEmpty {
+            Section("Historik") { Text("Ingen feedback ännu.").foregroundStyle(.secondary) }
+        }
+        ForEach(days, id: \.key) { day, reports in
+            let exposure = dayRecords.first { $0.childID == child.id && $0.day == day }?.exposure
+            let step = steps.last { Calendar.current.isDate($0.date, inSameDayAs: day) }
+            Section {
+                if let e = exposure {
+                    LabeledContent {
+                        Text("känns \(formatter.temp(e.coldestFeelsLike - rho * (e.rawness ?? 0)))")
+                    } label: {
+                        Label(formatter.name(e.outerwear), systemImage: Look.symbol(e.outerwear))
+                    }
+                }
+                ForEach(reports, id: \.id) { f in
+                    if let r = f.report {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(Look.emoji(r.answer))  \(formatter.name(r.answer)) · \(formatter.name(r.source))")
+                            if let n = r.note { Text("”\(n)”").font(.caption).italic().foregroundStyle(.secondary) }
+                        }
+                        .swipeActions {
+                            Button(role: .destructive) { LearningService.removeFeedback(f, in: context) } label: {
+                                Label("Ta bort", systemImage: "trash")
+                            }
+                        }
+                    }
+                }
+                if let step {
+                    Text("Inlärt: \(formatter.temp(step.offsetBefore)) → \(formatter.temp(step.offsetAfter))  (± \(String(format: "%.1f", step.sdAfter)))")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    if step.leakyRainGearSuspected {
+                        Label("Blöt trots galonkläder flera gånger: kolla sömmar och att jackan går utanpå byxorna.", systemImage: "exclamationmark.triangle")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                }
+            } header: {
+                Text(day.formatted(date: .complete, time: .omitted))
+            } footer: {
+                if day == days.first?.key { Text("Svep åt vänster på ett svar för att ta bort det.") }
+            }
         }
     }
 }

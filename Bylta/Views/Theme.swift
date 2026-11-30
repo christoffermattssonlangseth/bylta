@@ -149,6 +149,9 @@ enum Look {
         return w.maxTemperature <= 0 ? "thermometer.snowflake" : "cloud.sun.fill"
     }
 
+    static func emoji(_ a: FeedbackAnswer) -> String {
+        switch a { case .tooCold: "🥶"; case .justRight: "😊"; case .tooWarm: "🥵"; case .gotWet: "💧" }
+    }
     static func emoji(_ b: BaseLayer) -> String { "🐑" }
     static func emoji(_ m: MidLayer) -> String { m == .insulated ? "🧥" : "🧶" }
     static func emoji(_ h: Hat) -> String { h == .sun ? "👒" : "🧢" }

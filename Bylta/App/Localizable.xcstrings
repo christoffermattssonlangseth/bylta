@@ -12,6 +12,26 @@
         }
       }
     },
+    "%@  %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@  %@ · %@"
+          }
+        }
+      }
+    },
+    "%@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@"
+          }
+        }
+      }
+    },
     "%@ chans att %@ räcker bra idag.": {
       "localizations": {
         "en": {
@@ -1042,6 +1062,16 @@
         }
       }
     },
+    "Inlärt: %@ → %@  (± %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learned: %@ → %@  (± %@)"
+          }
+        }
+      }
+    },
     "Inställningar": {
       "localizations": {
         "en": {
@@ -1168,6 +1198,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Air: %@ at the coldest."
+          }
+        }
+      }
+    },
+    "Lägg till": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
           }
         }
       }
@@ -1358,6 +1398,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No"
+          }
+        }
+      }
+    },
+    "Ni sa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You said"
           }
         }
       }
@@ -1632,12 +1682,32 @@
         }
       }
     },
+    "Svep åt vänster på ett svar för att ta bort det.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe left on a grading to remove it."
+          }
+        }
+      }
+    },
     "Synkad": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Synced"
+          }
+        }
+      }
+    },
+    "Ta bort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
           }
         }
       }
@@ -2038,6 +2108,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Bylta"
+          }
+        }
+      }
+    },
+    "”%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”"
           }
         }
       }

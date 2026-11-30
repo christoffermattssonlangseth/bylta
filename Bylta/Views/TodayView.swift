@@ -60,7 +60,9 @@ struct TodayView: View {
                         Group {
                             if let rec = item.rec {
                                 ChildCard(rec: rec, age: item.child.ageYears, formatter: formatter, accent: mood.accent,
-                                          canGiveFeedback: dayOffset == 0) { feedbackFor = item.child }
+                                          canGiveFeedback: dayOffset == 0,
+                                          given: dayOffset == 0 ? feedback.filter { $0.childID == item.child.id && $0.day == LearningService.dayStart(.now) } : [],
+                                          onRemove: { LearningService.removeFeedback($0, in: context) }) { feedbackFor = item.child }
                             } else {
                                 Label("Ingen prognos för \(item.child.name)", systemImage: "cloud.slash")
                                     .frame(maxWidth: .infinity).padding(24).glassCard()

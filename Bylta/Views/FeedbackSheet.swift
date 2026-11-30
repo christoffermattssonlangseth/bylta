@@ -86,9 +86,7 @@ struct FeedbackSheet: View {
         switch s { case .parent: "person.fill"; case .teacher: "graduationcap.fill"; case .child: "figure.child" }
     }
 
-    private func emoji(_ a: FeedbackAnswer) -> String {
-        switch a { case .tooCold: "🥶"; case .justRight: "😊"; case .tooWarm: "🥵"; case .gotWet: "💧" }
-    }
+    private func emoji(_ a: FeedbackAnswer) -> String { Look.emoji(a) }
 
     private func tint(_ a: FeedbackAnswer) -> Color {
         switch a { case .tooCold: .hex(0x60A5FA); case .justRight: .hex(0x34D399); case .tooWarm: .hex(0xFB923C); case .gotWet: .hex(0x22D3EE) }

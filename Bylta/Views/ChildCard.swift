@@ -7,6 +7,9 @@ struct ChildCard: View {
     let formatter: ReasonFormatter
     let accent: Color
     let canGiveFeedback: Bool
+    /// Gradings already given for this day (shown on the card; tap one to remove it).
+    var given: [FeedbackRecord] = []
+    var onRemove: (FeedbackRecord) -> Void = { _ in }
     let onFeedback: () -> Void
     #if DEBUG
     @State private var showWhy = CommandLine.arguments.contains("-expandWhy")
@@ -142,13 +145,16 @@ struct ChildCard: View {
                 Spacer()
                 if canGiveFeedback {
                     Button(action: onFeedback) {
-                        Label("Hur blev det?", systemImage: "hand.thumbsup.fill")
+                        Label(given.isEmpty ? "Hur blev det?" : "Lägg till", systemImage: given.isEmpty ? "hand.thumbsup.fill" : "plus")
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 12).padding(.vertical, 7)
                     }
                     .buttonStyle(.plain)
                     .glassCard(radius: 14, tint: accent, interactive: true)
                 }
+            }
+            if !given.isEmpty {
+                GivenFeedbackRow(given: given, formatter: formatter, onRemove: onRemove)
             }
             if showWhy {
                 Text(explain.decision).font(.footnote).foregroundStyle(.white.opacity(0.85))
@@ -503,5 +509,40 @@ struct FlowLayout: Layout {
             rows[rows.count - 1].height = max(rows[rows.count - 1].height, s.height)
         }
         return rows
+    }
+}
+
+/// "Ni sa: 😊 Förälder · 🥶 Pedagog": the day's gradings, each removable from its menu.
+private struct GivenFeedbackRow: View {
+    let given: [FeedbackRecord]
+    let formatter: ReasonFormatter
+    let onRemove: (FeedbackRecord) -> Void
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Ni sa").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
+            ScrollView(.horizontal) {
+                HStack(spacing: 6) {
+                    ForEach(given.sorted { $0.createdAt < $1.createdAt }, id: \.id) { f in
+                        if let r = f.report {
+                            Menu {
+                                if let n = f.note { Text("”\(n)”") }
+                                Button(role: .destructive) { onRemove(f) } label: {
+                                    Label("Ta bort", systemImage: "trash")
+                                }
+                            } label: {
+                                Text("\(Look.emoji(r.answer)) \(formatter.name(r.source))")
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 9).padding(.vertical, 6)
+                                    .background(.white.opacity(0.1), in: Capsule())
+                            }
+                            .accessibilityLabel(Text("\(formatter.name(r.source)): \(formatter.name(r.answer))"))
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+        .foregroundStyle(.white)
     }
 }

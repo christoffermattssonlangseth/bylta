@@ -115,6 +115,7 @@ final class FamilySync {
     func childChanged(_ id: UUID) { enqueueSave("child.\(id.uuidString)") }
     func childDeleted(_ id: UUID) { enqueueDelete("child.\(id.uuidString)") }
     func feedbackAdded(_ id: UUID) { enqueueSave("feedback.\(id.uuidString)") }
+    func feedbackDeleted(_ id: UUID) { enqueueDelete("feedback.\(id.uuidString)") }
     func dayRecorded(child: UUID, day: Date) { enqueueSave("day.\(child.uuidString).\(Self.dayKey(day))") }
     func settingsChanged() { enqueueSave("settings") }
 

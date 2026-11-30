@@ -99,4 +99,13 @@ enum LearningService {
         invalidate()
         FamilySync.shared?.feedbackAdded(record.id)
     }
+
+    /// Removes a grading (a mis-tap); the model refits without it.
+    static func removeFeedback(_ record: FeedbackRecord, in context: ModelContext) {
+        let id = record.id
+        context.delete(record)
+        try? context.save()
+        invalidate()
+        FamilySync.shared?.feedbackDeleted(id)
+    }
 }
