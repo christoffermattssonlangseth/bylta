@@ -133,6 +133,28 @@ public struct OpenMeteoClient: Sendable {
         var hourly: Hourly
     }
 
+    public static func hindcastURL(_ c: Coordinate) -> URL {
+        URL(string: String(format: "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&hourly=temperature_2m,precipitation&past_days=1&forecast_days=1&timezone=GMT",
+                           c.latitude, c.longitude))!
+    }
+
+    /// The last 24 hours as the models computed them *at this exact point*: a hindcast to fuse with
+    /// station observations that may be kilometres away.
+    public func hindcast(at c: Coordinate, now: Date = .now) async throws -> RecentWeather {
+        let url = Self.hindcastURL(c)
+        let (data, status) = try await transport.get(url)
+        guard (200..<300).contains(status) else { throw SMHIError.http(status: status, url: url) }
+        return try Self.parseHindcast(data, now: now)
+    }
+
+    public static func parseHindcast(_ data: Data, now: Date) throws -> RecentWeather {
+        let f = try parse(data)
+        let hours = f.hours
+            .filter { $0.time <= now && $0.time > now.addingTimeInterval(-24 * 3600) }
+            .map { ObservedHour(time: $0.time, temperature: $0.temperature, precipitation: $0.precipitationMean) }
+        return RecentWeather(hours: hours, stationName: nil)
+    }
+
     /// Open-Meteo's precipitation is the sum of the *preceding* hour, the same convention as SMHI.
     /// Snowfall is in cm; Open-Meteo's water equivalent is 7 cm of snow = 10 mm of water.
     public static func parse(_ data: Data) throws -> SourceForecast {

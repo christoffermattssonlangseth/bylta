@@ -100,6 +100,24 @@ public actor SMHIClient {
         return list
     }
 
+    /// Station observations plus which stations they came from and how far away they are.
+    public struct StationObservations: Sendable {
+        public var weather: RecentWeather
+        public var temperatureStation: RecentWeather.StationRef?
+        public var precipitationStation: RecentWeather.StationRef?
+    }
+
+    /// Like `recentWeather`, but says which stations were used and their distances, for fusion.
+    public func stationObservations(near c: Coordinate) async throws -> StationObservations {
+        let (w, _) = try await recentWeather(near: c)
+        func ref(_ s: Station?) -> RecentWeather.StationRef? {
+            s.map { .init(name: $0.name, distanceKm: $0.coordinate.distance(to: c)) }
+        }
+        let t = Self.nearest(try await stations(parameter: 1), to: c, maxKm: maxStationDistanceKm)
+        let p = Self.nearest(try await stations(parameter: 7), to: c, maxKm: maxStationDistanceKm)
+        return StationObservations(weather: w, temperatureStation: ref(t), precipitationStation: ref(p))
+    }
+
     /// Last ~24 h of temperature and precipitation from the nearest active stations.
     /// Returns `.unknown` if no station is close enough. The rule engine then relies on the forecast alone.
     public func recentWeather(near c: Coordinate) async throws -> (RecentWeather, raw: [Data]) {

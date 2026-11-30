@@ -101,6 +101,27 @@ public struct ObservedHour: Sendable, Codable, Equatable {
 public struct RecentWeather: Sendable, Codable, Equatable {
     public var hours: [ObservedHour]
     public var stationName: String?
+    /// Where each variable came from and how much each source counted (set by `ObservationFusion`).
+    public var provenance: Provenance?
+
+    /// A station and its distance from where the kids are.
+    public struct StationRef: Sendable, Codable, Equatable {
+        public var name: String
+        public var distanceKm: Double
+        public init(name: String, distanceKm: Double) {
+            self.name = name
+            self.distanceKm = distanceKm
+        }
+    }
+
+    public struct Provenance: Sendable, Codable, Equatable {
+        public var temperatureStation: StationRef?
+        public var precipitationStation: StationRef?
+        /// Share (0…1) the station had in the fused value; the rest is the model at your point.
+        public var temperatureStationWeight: Double
+        public var precipitationStationWeight: Double
+        public var hasPointModel: Bool
+    }
 
     public init(hours: [ObservedHour], stationName: String? = nil) {
         self.hours = hours.sorted { $0.time < $1.time }

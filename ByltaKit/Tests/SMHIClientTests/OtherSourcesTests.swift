@@ -56,6 +56,32 @@ import ByltaEngine
     }
 }
 
+@Suite struct HindcastTests {
+    @Test func keepsOnlyThePast24Hours() throws {
+        let now = iso.date(from: "2026-11-30T09:30:00Z")!
+        let w = try OpenMeteoClient.parseHindcast(try fixture("openmeteo_hindcast_stockholm"), now: now)
+        #expect(w.hours.count == 24)
+        #expect(w.hours.last!.time == iso.date(from: "2026-11-30T09:00:00Z"))
+        #expect(w.hours.allSatisfy { $0.temperature != nil && $0.precipitation != nil })
+        let h = try #require(w.hours.first { $0.time == iso.date(from: "2026-11-29T22:00:00Z") })
+        #expect(h.temperature == 3.9)
+    }
+
+    @Test func hindcastURLAsksForThePastDay() {
+        #expect(OpenMeteoClient.hindcastURL(Coordinate(latitude: 59.5, longitude: 18.07)).absoluteString.contains("past_days=1"))
+    }
+}
+
+@Suite struct StationRefTests {
+    @Test func reportsStationsAndDistances() async throws {
+        let client = SMHIClient(transport: ClientTests().transport)
+        let o = try await client.stationObservations(near: stockholm)
+        #expect(o.temperatureStation?.name == "Stockholm-Observatoriekullen A")
+        #expect((o.temperatureStation?.distanceKm ?? 99) < 2)
+        #expect(o.weather.hours.count == 25)
+    }
+}
+
 @Suite struct BlendingTests {
     @Test func recordedSourcesBlendIntoOneForecast() throws {
         let smhi = SourceForecast(source: .smhi, hours: try SMHIClient.parseForecast(try fixture("snow1g_stockholm")).hours)

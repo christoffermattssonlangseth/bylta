@@ -40,7 +40,7 @@ final class WeatherStore {
     var isStale: Bool { fetchedAt.map { Date.now.timeIntervalSince($0) > 3 * 3600 } ?? true }
 
     /// Also refetches when the cache predates multi-source blending (no sources recorded).
-    func refreshIfStale() async { if isStale || sources.isEmpty { await refresh() } }
+    func refreshIfStale() async { if isStale || sources.isEmpty || recent.provenance == nil { await refresh() } }
 
     func refresh() async {
         guard !isLoading else { return }
@@ -63,15 +63,22 @@ final class WeatherStore {
             async let smhiResult = client.forecast(at: coordinate)
             async let yrResult = try? yr.forecast(at: coordinate)
             async let omResult = try? openMeteo.forecast(at: coordinate)
-            async let recentResult = try? client.recentWeather(near: coordinate)
+            async let stationResult = try? client.stationObservations(near: coordinate)
+            async let pointResult = try? openMeteo.hindcast(at: coordinate)
             var (fc, _) = try await smhiResult
             let others = await [yrResult, omResult].compactMap { $0 }
             // Observations are nice to have; the engine copes without them.
-            let rw = await recentResult?.0 ?? .unknown
+            let stations = await stationResult
+            let point = await pointResult ?? .unknown
+            let stationWeather = stations?.weather ?? .unknown
+            // The ground model sees stations fused with the model at your exact point.
+            let rw = ObservationFusion().fuse(station: stationWeather, point: point,
+                                              temperatureStation: stations?.temperatureStation,
+                                              precipitationStation: stations?.precipitationStation)
 
-            // Score yesterday's forecasts against what was observed, then blend today's with the learned weights.
-            if rw.hasData && !lastSourceForecasts.isEmpty {
-                skill = skill.updated(previous: lastSourceForecasts, observed: rw)
+            // Score earlier forecasts against real station measurements only (never against a model).
+            if stationWeather.hasData && !lastSourceForecasts.isEmpty {
+                skill = skill.updated(previous: lastSourceForecasts, observed: stationWeather)
             }
             let all = [SourceForecast(source: .smhi, hours: fc.hours)] + others
             fc.hours = ForecastBlender(skill: skill).blend(all)

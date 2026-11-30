@@ -87,6 +87,7 @@ flowchart LR
 | **The family effect**, shared by siblings | Normal(0, 1 °C) | All children's reports (hierarchical: θ_child = δ_family + ε) | A new sibling starts from what the others have taught the model |
 | **Outfit limits**, e.g. "lined rain gear works down to 0 °C" | Normal(0, 1 °C) around the nominal limit | Reports given *while wearing* that outfit | Learned thresholds, with 80 % credible intervals |
 | **Getting wet** | "Trust the weather model" (a = 0, b = 1) | 💧 vs dry days in non-waterproof clothes | Bayesian logistic calibration per child, with a credible band |
+| **The last 24 hours at your spot** | Station error grows with distance (slowly for temperature, fast for showers) | Station measurements + a model hindcast at your exact coordinates | Precision-weighted fusion, e.g. temperature mostly from a station 15 km away, precipitation mostly from the model |
 | **Each weather source's accuracy** | RMSE ≈ 1.3 °C | Hourly errors vs SMHI station measurements | Normal–Inverse-Gamma (conjugate), with forgetting so it tracks the season |
 
 **The decision is Bayesian too.** Each morning Bylta integrates over the child's posterior, the blended forecast's predictive spread and the probability of a wet day. It then picks the outfit with the **lowest expected discomfort**. The confidence ring is the *posterior probability that this outfit is the best choice*, and "Varför?" shows the whole distribution:

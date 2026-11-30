@@ -682,6 +682,16 @@
         }
       }
     },
+    "Ingen station": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No station"
+          }
+        }
+      }
+    },
     "Inlärt från feedback": {
       "localizations": {
         "en": {
@@ -842,6 +852,16 @@
         }
       }
     },
+    "Modell · %lld %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model · %lld %%"
+          }
+        }
+      }
+    },
     "Modellen": {
       "localizations": {
         "en": {
@@ -872,12 +892,32 @@
         }
       }
     },
+    "Mätstationer är exakta men kan ligga långt bort; modellen räknar på er exakta plats men är en uppskattning. Varje källas osäkerhet växer med avståndet (temperatur långsamt, regnskurar snabbt), och värdena vägs med sin precision.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather stations are exact but can be far away; the model computes for your exact spot but is an estimate. Each source's uncertainty grows with distance (slowly for temperature, fast for showers), and the values are weighted by their precision."
+          }
+        }
+      }
+    },
     "Namn": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "Nederbörd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precipitation"
           }
         }
       }
@@ -962,6 +1002,26 @@
         }
       }
     },
+    "Senaste dygnet på er plats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last 24 h at your spot"
+          }
+        }
+      }
+    },
+    "Senaste dygnet: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 24 h: %@"
+          }
+        }
+      }
+    },
     "Snö på marken": {
       "localizations": {
         "en": {
@@ -998,6 +1058,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Synced"
+          }
+        }
+      }
+    },
+    "Temperatur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature"
           }
         }
       }
@@ -1188,6 +1258,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "feels %@"
+          }
+        }
+      }
+    },
+    "modell för er plats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "model for your spot"
+          }
+        }
+      }
+    },
+    "nederbörd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "precip"
+          }
+        }
+      }
+    },
+    "temp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "temp"
           }
         }
       }

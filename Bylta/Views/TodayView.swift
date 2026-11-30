@@ -240,6 +240,37 @@ private struct EmptyChildren: View {
     }
 }
 
+/// "Observations: Arlanda 15 km (temp 61 %) · model for your spot (precip 90 %)".
+private struct ObservationLine: View {
+    let recent: RecentWeather
+    var body: some View {
+        if let p = recent.provenance {
+            let parts: [String] = [
+                part(String(localized: "temp"), p.temperatureStation, p.temperatureStationWeight, p.hasPointModel),
+                part(String(localized: "nederbörd"), p.precipitationStation, p.precipitationStationWeight, p.hasPointModel),
+            ].compactMap { $0 }
+            if !parts.isEmpty { Text("Senaste dygnet: \(parts.joined(separator: " · "))").multilineTextAlignment(.center) }
+        } else if let name = recent.stationName {
+            Text("Observationer: \(name)")
+        }
+    }
+
+    private func part(_ what: String, _ station: RecentWeather.StationRef?, _ w: Double, _ model: Bool) -> String? {
+        if let s = station, w >= 0.5 {
+            return "\(what) \(shortName(s.name)) \(Int(s.distanceKm.rounded())) km (\(Int((w * 100).rounded())) %)"
+        }
+        if model { return "\(what) " + String(localized: "modell för er plats") + " (\(Int(((1 - w) * 100).rounded())) %)" }
+        return station.map { "\(what) \(shortName($0.name))" }
+    }
+
+    /// "Stockholm-Arlanda Flygplats" → "Arlanda".
+    private func shortName(_ n: String) -> String {
+        var s = n.replacingOccurrences(of: "Stockholm-", with: "")
+        for suffix in [" Flygplats", " A", " Aut"] where s.hasSuffix(suffix) { s = String(s.dropLast(suffix.count)) }
+        return s
+    }
+}
+
 private struct StatusFooter: View {
     @Environment(WeatherStore.self) private var weather
     var body: some View {
@@ -249,7 +280,7 @@ private struct StatusFooter: View {
                 let names = weather.sources.isEmpty ? "SMHI" : weather.sources.map(\.displayName).joined(separator: " + ")
                 Text("\(names) · \(t.formatted(date: .abbreviated, time: .shortened)) · \(weather.usedDeviceLocation ? String(localized: "din plats") : String(localized: "förskolan"))")
             }
-            if let name = weather.recent.stationName { Text("Observationer: \(name)") }
+            ObservationLine(recent: weather.recent)
             if weather.isLoading { ProgressView().tint(.white) }
         }
         .font(.caption2)

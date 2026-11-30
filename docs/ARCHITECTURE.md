@@ -96,6 +96,11 @@ Every threshold and cost is in **`RuleConfig`** (one struct).
 * **Weather sources** (`SourceSkill`): hourly error ~ N(0, σ²) with σ² ~ Inverse-Gamma(α, β) and prior
   α = 3, β = 3.4. Each hour counts 0.25 of an observation (autocorrelation), with forgetting 0.97 towards
   the prior. Weights are E[1/σ²]. The blend's predictive SD adds 1/Σ E[1/σ²] to the mixture variance.
+* **Observations at your spot** (`ObservationFusion`): station measurements and an Open-Meteo hindcast at the
+  exact coordinates are combined per hour with precision weights. The station variance is σ₀² + (d/L)², with
+  L = 20 km for temperature and 6 km for precipitation; the model variance is fixed. At 15 km a station
+  carries ~60 % of the temperature; at 18 km it carries ~10 % of the precipitation. Forecast skill is still
+  scored against stations only.
 * **The decision**: expected discomfort over 10 scenarios (5-point Gauss–Hermite over the child's posterior
   and the forecast spread, × wet/dry day). `scenarioShares` is the posterior probability that each outerwear is best.
 * **The feedback log is the source of truth.** `FamilyModel.fit` replays it day by day for the history,

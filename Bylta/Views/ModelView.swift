@@ -55,6 +55,14 @@ struct ModelView: View {
                 Text("Vågrätt: väderrisken appen räknar fram. Lodrätt: hur ofta barnet faktiskt blir blött, med osäkerhetsband. Diagonalen betyder att appen litar på vädret rakt av.")
             }
 
+            if let p = weather.recent.provenance {
+                Section {
+                    ObservationWeightsView(p: p)
+                } header: { Text("Senaste dygnet på er plats") } footer: {
+                    Text("Mätstationer är exakta men kan ligga långt bort; modellen räknar på er exakta plats men är en uppskattning. Varje källas osäkerhet växer med avståndet (temperatur långsamt, regnskurar snabbt), och värdena vägs med sin precision.")
+                }
+            }
+
             Section {
                 SourceSkillChart(skill: weather.skill)
             } header: { Text("Väderkällorna") } footer: {
@@ -189,6 +197,39 @@ private struct WetCalibrationChart: View {
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+private struct ObservationWeightsView: View {
+    let p: RecentWeather.Provenance
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            row(String(localized: "Temperatur"), p.temperatureStation, p.temperatureStationWeight)
+            row(String(localized: "Nederbörd"), p.precipitationStation, p.precipitationStationWeight)
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private func row(_ title: String, _ station: RecentWeather.StationRef?, _ w: Double) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.subheadline.weight(.semibold))
+            GeometryReader { g in
+                HStack(spacing: 0) {
+                    Rectangle().fill(.blue.gradient).frame(width: g.size.width * w)
+                    Rectangle().fill(.teal.gradient)
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: 8)
+            HStack {
+                Text(station.map { "\($0.name), \(Int($0.distanceKm.rounded())) km · \(Int((w * 100).rounded())) %" } ?? String(localized: "Ingen station"))
+                    .foregroundStyle(.blue)
+                Spacer()
+                Text("Modell · \(Int(((1 - w) * 100).rounded())) %").foregroundStyle(.teal)
+            }
+            .font(.caption)
+        }
     }
 }
 
