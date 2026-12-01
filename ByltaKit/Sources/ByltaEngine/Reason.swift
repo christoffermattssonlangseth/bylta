@@ -28,4 +28,16 @@ public enum Reason: Sendable, Codable, Equatable {
     case rawCold(temperature: Double, humidity: Double, feelsColderBy: Double)
     /// Only drizzle: a winter overall keeps most of it out (fraction that gets through, from above).
     case drizzleInOverall(mmPerHour: Double, leak: Double)
+    /// Norwegian cold-exposure guidance, at the coldest effective temperature (wind chill) of the day.
+    case coldLimit(effective: Double, advice: ColdAdvice)
+}
+
+/// What Norwegian health guidance says about time outdoors at an effective (wind-chill) temperature.
+public enum ColdAdvice: String, Sendable, Codable, Equatable {
+    /// −10 to −15 °C effective: keep an eye on them (Helsenorge).
+    case watch
+    /// Under 3 at −10 °C effective or colder: stay indoors (Bergen kommune, Miljørettet helsevern).
+    case indoorsUnder3
+    /// −15 °C effective or colder: outdoors only for shorter periods, even for older children (Bergen).
+    case shortOutings
 }

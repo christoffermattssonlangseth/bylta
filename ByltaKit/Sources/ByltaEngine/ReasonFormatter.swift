@@ -196,6 +196,18 @@ public struct ReasonFormatter: Sendable {
         case let .rawCold(temp, rh, by):
             return t("Rått: \(self.temp(temp)), \(Int(rh.rounded())) % luftfuktighet och mulet. Känns ungefär \(String(format: "%.1f", by).replacingOccurrences(of: ".", with: ",")) °C kallare än termometern.",
                      "Raw: \(self.temp(temp)), \(Int(rh.rounded())) % humidity and overcast. Feels about \(String(format: "%.1f", by)) °C colder than the thermometer.")
+        case let .coldLimit(e, advice):
+            switch advice {
+            case .watch:
+                return t("\(temp(e)) med vinden: håll koll på kinder, näsa och fingrar och gå in och värm er vid behov. Norska Helsenorge: −10 till −15 kräver extra uppmärksamhet.",
+                         "\(temp(e)) with the wind: watch cheeks, nose and fingers and warm up indoors when needed. Norway's Helsenorge: −10 to −15 calls for extra attention.")
+            case .indoorsUnder3:
+                return t("\(temp(e)) med vinden: norska riktlinjer (Bergen kommun) säger att barn under 3 år inte bör vara ute vid −10 eller kallare.",
+                         "\(temp(e)) with the wind: Norwegian guidance (Bergen) says children under 3 should not be outdoors at −10 or colder.")
+            case .shortOutings:
+                return t("\(temp(e)) med vinden: bara korta stunder ute, även för större barn (norska riktlinjer: ner till −15 i kortare perioder). Buffen får inte täcka munnen.",
+                         "\(temp(e)) with the wind: short spells outdoors only, even for older children (Norwegian guidance: down to −15 for shorter periods). Keep the buff off the mouth.")
+            }
         case let .drizzleInOverall(rate, leak):
             let r = String(format: "%.1f", rate)
             return t("Bara duggregn (\(r.replacingOccurrences(of: ".", with: ",")) mm/h): overallen håller ute det mesta, ungefär \(pct(leak)) tränger igenom. Sitter de i blöta sandlådan blir de ändå blöta.",

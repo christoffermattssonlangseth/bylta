@@ -172,6 +172,12 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     /// and as it gets colder, thin merino mittens under warmer ones (our wool + waterproof). Applied to the felt
     /// temperature (wind, raw cold, the child's offset), which Reima also asks for ("wind makes it feel colder").
     public var thinHatBelow = 10.0
+    /// Norwegian guidance on time outdoors, by effective (wind-chill) temperature. Bergen kommune (Miljørettet
+    /// helsevern, 2023): under 3 years, not outdoors at −10 or colder; older children down to −15 for shorter
+    /// periods. Helsenorge: −10 to −15, especially with wind, calls for extra attention. NHI: many use −10.
+    public var coldWatchAtOrBelow = -10.0
+    public var coldUnder3IndoorsAtOrBelow = -10.0
+    public var coldShortOutingsAtOrBelow = -15.0
     public var woolMittensBelow = -6.0
     public var mittensBelow = 10.0
     public var winterBootsAtOrBelow = -5.0

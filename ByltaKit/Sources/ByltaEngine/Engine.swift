@@ -266,6 +266,15 @@ public struct RecommendationEngine: Sendable {
             outerWhy.append(.drizzleInOverall(mmPerHour: rate[i],
                                               leak: config.leak(.winterOverall, mmPerHour: rate[i], waterColumn: child.overallWaterColumn).above))
         }
+        // Norwegian outdoor-time guidance uses the wind-chill temperature itself (not raw cold or the child's offset).
+        let windChillMin = ws.map(\.feelsLike).min()!
+        if windChillMin <= config.coldShortOutingsAtOrBelow {
+            outerWhy.insert(.coldLimit(effective: windChillMin, advice: .shortOutings), at: 0)
+        } else if child.ageYears < 3 && windChillMin <= config.coldUnder3IndoorsAtOrBelow {
+            outerWhy.insert(.coldLimit(effective: windChillMin, advice: .indoorsUnder3), at: 0)
+        } else if windChillMin <= config.coldWatchAtOrBelow {
+            outerWhy.insert(.coldLimit(effective: windChillMin, advice: .watch), at: 0)
+        }
         if abs(mu) >= 0.5 { outerWhy.append(.childOffset(offset: mu)) }
         if !signals.hasRecentObservations { outerWhy.append(.noRecentObservations) }
 

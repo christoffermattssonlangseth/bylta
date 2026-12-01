@@ -50,6 +50,13 @@ struct ChildCard: View {
                 InfoChip(text: explain.wetGround) { RiskChip(icon: "drop.triangle.fill", value: rec.probabilityWetGround) }
             }
 
+            if let cold = coldLimit {
+                Label(cold, systemImage: "thermometer.snowflake")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 10).padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.orange.opacity(0.22), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
             if let next = rec.changeAtLunchTo {
                 HStack(spacing: 8) {
                     Image(systemName: "arrow.triangle.2.circlepath").font(.footnote.weight(.semibold))
@@ -192,6 +199,11 @@ struct ChildCard: View {
         if let s = formatter.name(rec.mittens) { out.append((Look.emoji(rec.mittens), s, explain.mittens)) }
         out.append((Look.emoji(rec.boots), formatter.name(rec.boots), explain.boots))
         return out
+    }
+
+    /// Norwegian outdoor-time guidance, shown up front when the wind chill is −10 °C or colder.
+    private var coldLimit: String? {
+        rec.outerwearWhy.first { if case .coldLimit = $0 { true } else { false } }.map(formatter.text)
     }
 
     private var reasons: [String] {
