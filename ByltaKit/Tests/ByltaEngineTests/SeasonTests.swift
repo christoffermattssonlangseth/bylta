@@ -16,7 +16,8 @@ import Foundation
         #expect(r.outerwear == .softshell)
         #expect(!r.packOther)
         #expect(r.boots == .sneakers)
-        #expect(r.mittens == .none)
+        #expect(r.mittens == .thin, "Reima: light beanie and gloves below +10 °C")
+        #expect(r.hat == .thin)
         #expect(r.outerwearWhy.contains { if case .mild = $0 { true } else { false } })
     }
 

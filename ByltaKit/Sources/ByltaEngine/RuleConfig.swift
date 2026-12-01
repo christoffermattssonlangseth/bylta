@@ -73,6 +73,8 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var realRainMMPerHour = 0.5
     /// …and wet ground needs to be clearly wet to force rain gear on its own.
     public var wetGroundRuleFrom = 0.75
+    /// Reima agrees with the shape: "Water-repellent outerwear is enough for shorter outings", while
+    /// "puddle-jumpers should wear rain pants or a Reimatec outfit" (ground contact is what soaks through).
     /// A winter overall's leak from above grows with rain intensity: 1 − exp(−mm/h ÷ scale). 1.16 gives ≈ 0.35 at 0.5 mm/h.
     public var overallLeakScaleMMPerHour = 1.16
     /// Sitting and kneeling in the wet pushes water through far more easily than rain does.
@@ -166,9 +168,12 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var linedRainGearThickMidBelow = 1.0
     public var unlinedRainGearFleeceBelow = 8.0
     public var thickHatBelow = -2.0
-    public var thinHatBelow = 12.0
+    /// Reima: "When the temperature drops below +10 °C, it is good to start wearing a light beanie and gloves",
+    /// and as it gets colder, thin merino mittens under warmer ones (our wool + waterproof). Applied to the felt
+    /// temperature (wind, raw cold, the child's offset), which Reima also asks for ("wind makes it feel colder").
+    public var thinHatBelow = 10.0
     public var woolMittensBelow = -6.0
-    public var mittensBelow = 8.0
+    public var mittensBelow = 10.0
     public var winterBootsAtOrBelow = -5.0
     public var linedBootsBelow = 4.0
     public var dryLayerIfWetAbove = 0.3
