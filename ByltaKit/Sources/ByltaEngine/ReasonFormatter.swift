@@ -29,6 +29,8 @@ public struct ReasonFormatter: Sendable {
     public func name(_ o: Outerwear) -> String {
         switch o {
         case .winterOverall: t("Vinteroverall", "Winter overall")
+        case .overallRainPants: t("Overall + galonbyxor", "Overall + rain trousers")
+        case .midseasonOverall: t("Mellansäsongsoverall", "Midseason overall")
         case .linedRainGear: t("Fodrade galonkläder", "Lined rain gear")
         case .rainGear: t("Galonkläder", "Rain gear")
         case .softshell: t("Skalkläder", "Shell jacket + trousers")

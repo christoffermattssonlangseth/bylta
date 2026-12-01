@@ -2,6 +2,11 @@ import Foundation
 
 public enum Outerwear: String, Sendable, Codable, CaseIterable, Hashable {
     case winterOverall      // vinteroverall
+    /// Vinteroverall + galonbyxor över: Norwegian preschools' answer to wet snow and slush (Babyverden; kindergarten
+    /// lists): as warm as the overall, and the rain trousers keep the seat and knees dry. Owned when both are.
+    case overallRainPants
+    /// Mellansäsongsoverall: lightly padded (Reima's midseason line). Opt-in.
+    case midseasonOverall
     case linedRainGear      // fodrade galonbyxor + galonjacka
     case rainGear           // ofodrade galonkläder
     /// Skalkläder: unlined, breathable shell jacket + trousers. Its warmth comes from the middle layer underneath
@@ -15,7 +20,8 @@ public enum Outerwear: String, Sendable, Codable, CaseIterable, Hashable {
     /// How much of a soaking gets through: 1 = all of it, 0 = none.
     var wetExposure: Double {
         switch self {
-        case .winterOverall: 1
+        case .winterOverall, .midseasonOverall: 1
+        case .overallRainPants: 0.4
         case .linedRainGear, .rainGear: 0
         case .softshell: 0.15   // taped seams, but children sit in slush
         case .lightJacket: 0.9
@@ -88,5 +94,7 @@ extension Garment {
 
     /// What a family is assumed to own until they say otherwise: everything except shell clothing and an
     /// insulated middle layer, which are less common in preschool wardrobes and must be switched on.
-    public static var defaultOwned: Set<Garment> { all.subtracting([.outerwear(.softshell), .mid(.insulated)]) }
+    public static var defaultOwned: Set<Garment> {
+        all.subtracting([.outerwear(.softshell), .outerwear(.midseasonOverall), .mid(.insulated)])
+    }
 }

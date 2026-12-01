@@ -1,5 +1,7 @@
 // Simulation study for the Bylta paper. Every number in paper/ comes from here, run against the real engine.
 //   swift run -c debug ByltaSim ../paper/data
+/// Simulated families own every sourced garment (incl. shell clothing); the midseason overall has no published range.
+let simWardrobe = Garment.all.subtracting([.outerwear(.midseasonOverall)])
 // Deterministic: a fixed-seed SplitMix64 generator. Simulated families own every garment (incl. shell clothing).
 import Foundation
 @testable import ByltaEngine
@@ -87,7 +89,7 @@ if runs("e1") {
             var err = Array(repeating: 0.0, count: days + 1), sd = err, cov = err
             for rep in 0..<reps {
                 var rng = RNG(s: UInt64(1000 * ti + rep + 77 * variant))
-                var child = ChildProfile(name: "c", ageYears: 4, ownedItems: Garment.all)
+                var child = ChildProfile(name: "c", ageYears: 4, ownedItems: simWardrobe)
                 err[0] += abs(child.learned.mean - theta); sd[0] += child.learned.sd; cov[0] += covers(child.learned, theta) ? 1 : 0
                 for d in 1...days {
                     let T = rng.uniform(-8, 6)
@@ -144,7 +146,7 @@ if runs("e2") {
             }
             let older = [days(thetas[0], 30, 0), days(thetas[1], 30, 100)]
             let newAll = days(thetas[2], maxK, 200)
-            let kids = (0..<3).map { ChildProfile(name: "k\($0)", ageYears: 3 + $0, ownedItems: Garment.all) }
+            let kids = (0..<3).map { ChildProfile(name: "k\($0)", ageYears: 3 + $0, ownedItems: simWardrobe) }
             for k in 0...maxK {
                 let newDays = Array(newAll.prefix(k))
                 let fit = model.current([.init(child: kids[0], days: older[0]), .init(child: kids[1], days: older[1]),
@@ -167,7 +169,7 @@ if runs("e2") {
 if runs("e3") {
     let betaTrue: [Outerwear: Double] = [.linedRainGear: -2, .winterOverall: 0]
     var rng = RNG(s: 31_337)
-    let kids = [ChildProfile(name: "A", ageYears: 4, ownedItems: Garment.all), ChildProfile(name: "B", ageYears: 5, ownedItems: Garment.all)]
+    let kids = [ChildProfile(name: "A", ageYears: 4, ownedItems: simWardrobe), ChildProfile(name: "B", ageYears: 5, ownedItems: simWardrobe)]
     let thetas = [0.3, -0.4]
     var log: [[FeedbackDay]] = [[], []]
     var rows: [[Double]] = []
@@ -195,7 +197,7 @@ if runs("e3") {
 
     var curve: [[Double]] = []
     let before = RecommendationEngine(), after = RecommendationEngine(outfitShifts: learned)
-    let child = ChildProfile(name: "c", ageYears: 4, ownedItems: Garment.all)
+    let child = ChildProfile(name: "c", ageYears: 4, ownedItems: simWardrobe)
     // A showery day: the lined rain gear and the overall genuinely compete.
     for T in stride(from: -6.0, through: 6.0, by: 0.25) {
         let day = makeDay(0, T: T, pop: 0.35, mm: 0.3)
@@ -307,7 +309,7 @@ if runs("e5") {
 
 if runs("e6") {
     let engine = RecommendationEngine()
-    let child = ChildProfile(name: "c", ageYears: 4, ownedItems: Garment.all)
+    let child = ChildProfile(name: "c", ageYears: 4, ownedItems: simWardrobe)
     var rows: [[Double]] = []
     for (wi, wet) in [false, true].enumerated() {
         for T in stride(from: -10.0, through: 22.0, by: 0.25) {
@@ -340,9 +342,9 @@ if runs("e7") {
         var cumFixed = Array(repeating: 0.0, count: days + 1), cumBylta = cumFixed
         for rep in 0..<reps {
             var rng = RNG(s: UInt64(123_000 + rep + Int(theta * 10)))
-            var learner = ChildProfile(name: "b", ageYears: 4, ownedItems: Garment.all)
-            let fixed = ChildProfile(name: "f", ageYears: 4, learned: ComfortBelief(mean: 0, sd: 0.05), ownedItems: Garment.all)
-            let oracle = ChildProfile(name: "o", ageYears: 4, learned: ComfortBelief(mean: theta, sd: 0.05), ownedItems: Garment.all)
+            var learner = ChildProfile(name: "b", ageYears: 4, ownedItems: simWardrobe)
+            let fixed = ChildProfile(name: "f", ageYears: 4, learned: ComfortBelief(mean: 0, sd: 0.05), ownedItems: simWardrobe)
+            let oracle = ChildProfile(name: "o", ageYears: 4, learned: ComfortBelief(mean: theta, sd: 0.05), ownedItems: simWardrobe)
             var accF = 0.0, accB = 0.0
             for d in 1...days {
                 let T = rng.uniform(-8, 12)

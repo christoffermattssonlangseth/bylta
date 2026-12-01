@@ -115,6 +115,8 @@ enum Look {
     static func symbol(_ o: Outerwear) -> String {
         switch o {
         case .winterOverall: "snowflake"
+        case .overallRainPants: "cloud.snow.fill"
+        case .midseasonOverall: "wind"
         case .linedRainGear: "umbrella.fill"
         case .rainGear: "cloud.rain.fill"
         case .softshell: "cloud.drizzle.fill"
@@ -126,6 +128,8 @@ enum Look {
     static func gradientHex(_ o: Outerwear) -> [UInt32] {
         switch o {
         case .winterOverall: [0x5873A8, 0x4E5791]
+        case .overallRainPants: [0x4F7A9E, 0x4A6694]
+        case .midseasonOverall: [0x7A7FA8, 0x666C95]
         case .linedRainGear: [0x3F8A84, 0x386F8F]
         case .rainGear: [0x4A86A3, 0x3F8C96]
         case .softshell: [0x6B7F95, 0x56708A]

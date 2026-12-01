@@ -35,11 +35,10 @@ import Foundation
         #expect(signals.trend == 5)
 
         let r = recommend(day)
-        // The overall in the morning, then lined rain gear when the slush arrives.
-        #expect(r.outerwear == .winterOverall)
-        #expect(r.changeAtLunchTo == .linedRainGear)
-        #expect(r.packOther)
-        #expect(r.pack.contains(.otherOuterwear))
+        // Snow in the morning, slush after lunch: rain trousers over the overall all day (Norwegian preschools),
+        // warm enough for the frozen morning and dry at the seat in the slush, with no change at lunch.
+        #expect(r.outerwear == .overallRainPants)
+        #expect(r.changeAtLunchTo == nil)
         #expect(r.outerwearWhy.contains { if case .thaw = $0 { true } else { false } })
         #expect(r.outerwearWhy.contains { if case .wetGround(_, .slushyWet, _, _, _) = $0 { true } else { false } })
     }
@@ -143,7 +142,7 @@ import Foundation
                                                                  ground: GroundObservation(snowOnGround: true)))
         #expect(known.windows[0].ground == .slushyWet)
         let r = recommend(DayInput(date: local(2026, 12, 8, 7), forecast: forecast, recent: recent, ground: GroundObservation(snowOnGround: true)))
-        #expect(r.outerwear == .linedRainGear)
+        #expect(r.outerwear == .overallRainPants, "slush underfoot at about 0 °C as felt: rain trousers over the overall")
     }
 
     @Test func overnightRefreezeAfterRainIsIcyNotWet() {

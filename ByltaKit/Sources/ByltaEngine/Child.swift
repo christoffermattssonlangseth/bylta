@@ -153,5 +153,11 @@ public struct ChildProfile: Sendable, Codable, Equatable, Identifiable {
     public var offsetMean: Double { baseOffset + learned.mean }
     public var offsetSD: Double { learned.sd }
 
-    func owns(_ g: Garment) -> Bool { (ownedItems ?? Garment.defaultOwned).contains(g) }
+    func owns(_ g: Garment) -> Bool {
+        // Overall + rain trousers is not a garment of its own: it needs an overall and a pair of rain trousers.
+        if g == .outerwear(.overallRainPants) {
+            return owns(.outerwear(.winterOverall)) && (owns(.outerwear(.linedRainGear)) || owns(.outerwear(.rainGear)))
+        }
+        return (ownedItems ?? Garment.defaultOwned).contains(g)
+    }
 }

@@ -96,7 +96,9 @@ public struct RecommendationEngine: Sendable {
         let eMin = feelsMin + mu
         // Only what the family owns competes; otherwise confidence would be measured against clothes they don't have.
         let owned = Outerwear.allCases.filter { child.owns(.outerwear($0)) }
-        let candidates: [Outerwear] = owned.isEmpty ? Outerwear.allCases : owned
+        // Rain trousers over the overall is the Norwegian answer to wet snow and slush, not an everyday outfit:
+        // it only competes on days with clearly wet ground (below).
+        let candidates: [Outerwear] = (owned.isEmpty ? Outerwear.allCases : owned).filter { $0 != .overallRainPants }
 
         // Scenarios: offset/forecast error (Gauss–Hermite) × day wet or dry.
         struct Scenario { var weight: Double; var theta: Double; var wet: Bool }
@@ -153,6 +155,11 @@ public struct RecommendationEngine: Sendable {
         if (liquidFalling || anyWetGround) && eMin < config.warmRainFrom {
             zone = .wet
             outerwear = eMin >= config.unlinedRainGearFrom ? .rainGear : .linedRainGear
+            // Wet underfoot but not real rain from above: rain trousers over the overall keep the seat dry
+            // and stay warm (Norwegian preschools); the expected cost decides between that and rain gear.
+            if !liquidFalling, child.owns(.outerwear(.overallRainPants)), expected(.overallRainPants) < expected(outerwear) {
+                outerwear = .overallRainPants
+            }
         } else if warmestAir <= config.winterOverallAtOrBelow, pDay <= config.dryDecisionThreshold, snowOrNothing {
             zone = .winter
             outerwear = .winterOverall
@@ -284,7 +291,10 @@ public struct RecommendationEngine: Sendable {
         var mid: MidLayer
         switch outerwear {
         case .linedRainGear: mid = eMin < config.linedRainGearThickMidBelow ? .thickWool : .fleece
-        case .winterOverall: mid = eMin < config.overallThickMidBelow ? .thickWool : (eMin < config.overallFleeceBelow ? .fleece : .none)
+        case .winterOverall, .overallRainPants:
+            mid = eMin < config.overallThickMidBelow ? .thickWool : (eMin < config.overallFleeceBelow ? .fleece : .none)
+        case .midseasonOverall:
+            mid = eMin < config.midseasonOverallCoolFrom ? .thickWool : (eMin < config.midseasonOverallCoolFrom + 4 ? .fleece : .none)
         case .rainGear: mid = eMin < config.unlinedRainGearFleeceBelow ? .fleece : .none
         case .softshell: mid = config.shellOption(effective: eMin + (outfitShifts[.softshell] ?? 0)).mid
         case .lightJacket: mid = eMin < config.lightJacketCoolFrom + 2 ? .fleece : .none
@@ -378,6 +388,12 @@ public struct RecommendationEngine: Sendable {
         switch o {
         case .winterOverall:
             return max(0, e - c.winterOverallWarmFrom) * c.winterOverallWarmCostPerDegree
+        case .overallRainPants:
+            return max(0, e + c.overallRainPantsWarmer - c.winterOverallWarmFrom) * c.winterOverallWarmCostPerDegree
+                + c.overallRainPantsBulk
+        case .midseasonOverall:
+            return max(0, c.midseasonOverallCoolFrom - e) * c.coolCostPerDegree
+                + max(0, e - c.midseasonOverallWarmFrom) * c.warmCostPerDegree
         case .linedRainGear:
             let cool = max(0, min(c.linedRainGearCoolFrom - e, c.linedRainGearCoolFrom - c.linedRainGearColdFrom)) * c.linedRainGearCoolCostPerDegree
             let cold = max(0, c.linedRainGearColdFrom - e) * c.linedRainGearColdCostPerDegree

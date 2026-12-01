@@ -5,7 +5,7 @@ import Foundation
 /// **Comfort (hierarchical).** Each child's offset is a family effect plus an individual deviation:
 ///
 ///     δ        ~ Normal(0, familyShiftSD)          how this family/yard runs compared with the rules
-///     θ_i | δ  ~ Normal(δ, individualSD)           child i
+///     θ_i | δ  ~ Normal(δ + a(age_i), individualSD)  child i; a = age prior (the youngest run colder)
 ///     answer   ~ OrderedProbit(margin_i + θ_i)     each report, with the reporter's own noise
 ///
 /// Siblings share strength through δ: a new child starts from what the others have taught the model,
@@ -126,8 +126,12 @@ public struct FamilyModel: Sendable {
     func posterior(_ members: [Member]) -> Fit {
         let g = Self.grid
         let tau = config.individualSD
-        // log N(θ_k; δ_j, τ), indexed [j][k]
-        let kernel: [[Double]] = g.map { delta in g.map { theta in logNormal(theta, delta, tau) } }
+        // log N(θ_k; δ_j + a_i, τ), indexed [j][k], per child (a_i = age prior mean).
+        func kernel(age: Int) -> [[Double]] {
+            let a = config.agePriorMean(ageYears: age)
+            return g.map { delta in g.map { theta in logNormal(theta, delta + a, tau) } }
+        }
+        let kernels = members.map { kernel(age: $0.child.ageYears) }
         let logPriorDelta = g.map { logNormal($0, 0, config.familyShiftSD) }
 
         func prior(_ o: Outerwear) -> ComfortBelief { let p = config.outfitPrior(o); return ComfortBelief(mean: p.mean, sd: p.sd) }
@@ -142,7 +146,7 @@ public struct FamilyModel: Sendable {
         for _ in 0..<max(1, learnOutfitShifts ? rounds : 1) {
             // 1. Child likelihoods and their marginal evidence about δ.
             let ll = members.map { comfortLogLik($0.days, child: $0.child, shifts: shifts, rho: rho) }
-            let m: [[Double]] = ll.map { l in kernel.map { row in logSumExp(zip(row, l).map(+)) } }
+            let m: [[Double]] = zip(ll, kernels).map { l, k in k.map { row in logSumExp(zip(row, l).map(+)) } }
             let total = (0..<g.count).map { j in logPriorDelta[j] + m.reduce(0) { $0 + $1[j] } }
             family = ComfortBelief(logWeights: total)
 
@@ -150,7 +154,7 @@ public struct FamilyModel: Sendable {
             for (i, member) in members.enumerated() {
                 let loo = ComfortBelief(logWeights: (0..<g.count).map { j in total[j] - m[i][j] })
                 let logPriorTheta = g.indices.map { k in
-                    logSumExp(g.indices.map { j in log(max(loo.weights[j], 1e-300)) + kernel[j][k] })
+                    logSumExp(g.indices.map { j in log(max(loo.weights[j], 1e-300)) + kernels[i][j][k] })
                 }
                 childPosteriors[member.child.id] = ComfortBelief(logWeights: zip(ll[i], logPriorTheta).map(+))
             }
@@ -206,7 +210,8 @@ public struct FamilyModel: Sendable {
         var profiles: [UUID: ChildProfile] = [:]
         for member in members {
             var c = member.child
-            c.learned = childPosteriors[c.id] ?? ComfortBelief(mean: 0, sd: (pow(config.familyShiftSD, 2) + pow(tau, 2)).squareRoot())
+            c.learned = childPosteriors[c.id] ?? ComfortBelief(mean: config.agePriorMean(ageYears: c.ageYears),
+                                                               sd: (pow(config.familyShiftSD, 2) + pow(tau, 2)).squareRoot())
             c.wetness = WetCalibration()
             for day in member.days.sorted(by: { $0.exposure.date < $1.exposure.date }) {
                 _ = Learner.updateWetness(&c.wetness, reports: day.reports, exposure: day.exposure)

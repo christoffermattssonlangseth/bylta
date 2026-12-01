@@ -174,7 +174,8 @@ struct ChildEditView: View {
                 Stepper("Ålder: \(child.ageYears) år", value: $child.ageYears, in: 1...7)
             }
             Section {
-                ForEach(Outerwear.allCases, id: \.self) { o in
+                // Overall + rain trousers isn't a garment: it follows from owning both.
+                ForEach(Outerwear.allCases.filter { $0 != .overallRainPants }, id: \.self) { o in
                     Toggle(isOn: ownsBinding(.outerwear(o))) {
                         Label(formatter.name(o), systemImage: Look.symbol(o))
                     }

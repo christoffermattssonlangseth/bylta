@@ -84,10 +84,11 @@ public struct RuleConfig: Sendable, Codable, Equatable {
 
     /// How much of the wet gets through a garment, from above (at `mmPerHour`) and from ground contact.
     public func leak(_ o: Outerwear, mmPerHour: Double, waterColumn: Double?) -> (above: Double, ground: Double) {
-        guard o == .winterOverall else { return (o.wetExposure, o.wetExposure) }
+        guard [.winterOverall, .overallRainPants, .midseasonOverall].contains(o) else { return (o.wetExposure, o.wetExposure) }
         let m = min(2, max(0.4, overallReferenceWaterColumn / max(1000, waterColumn ?? overallReferenceWaterColumn)))
         let above = min(1, (1 - exp(-max(0, mmPerHour) / overallLeakScaleMMPerHour)) * m)
-        return (above, min(1, overallGroundLeak * m.squareRoot()))
+        let ground = o == .overallRainPants ? overallRainPantsGroundLeak : min(1, overallGroundLeak * m.squareRoot())
+        return (above, ground)
     }
     public var overallWetGroundCost = 4.0
     /// Regret (loss units, vs the best outfit in hindsight) still counted as "good enough".
@@ -210,6 +211,19 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var individualSD = 1.12
     /// Prior SD (°C) of how much warmer (+) or colder (−) each outerwear performs than its nominal band.
     public var outfitShiftSD = 1.0
+    /// No published range for a midseason overall (Reima gives none; reviews say "cool April days, mornings
+    /// around zero with wool under"), so 0…+10 °C with a wide prior that the family's reports narrow.
+    public var midseasonOverallCoolFrom = 0.0
+    public var midseasonOverallWarmFrom = 10.0
+    public var midseasonOverallPriorSD = 2.0
+    /// Rain trousers over the overall: a little warmer and a little more to put on.
+    public var overallRainPantsWarmer = 0.5
+    public var overallRainPantsBulk = 0.5
+    /// What still gets through from the ground with rain trousers over (cuffs, the jacket's hem).
+    public var overallRainPantsGroundLeak = 0.1
+    /// "The younger the children, the warmer they should be dressed" (Reima; NHI: "one layer more").
+    /// Prior mean of a child's offset θ by age (°C, negative = runs colder); reports overrule it.
+    public func agePriorMean(ageYears: Int) -> Double { ageYears <= 1 ? -1.0 : (ageYears == 2 ? -0.5 : 0) }
     /// Prior knowledge about garments' comfort limits, from several sources (clothing guides, the preschool's
     /// rule, …). Combined by precision weighting in `outfitPrior(_:)`. Empty by default: the engine is neutral,
     /// and the app supplies its sources.
@@ -226,7 +240,7 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     ///     precision  = Σ w_k / s_k²,   mean ℓ̄ = Σ (w_k / s_k²) ℓ_k / precision,
     /// and the shift is β = L_o − ℓ̄ (a garment that needs it warmer than nominal performs colder).
     public func outfitPrior(_ o: Outerwear) -> (mean: Double, sd: Double) {
-        guard let c = combinedLowerLimit(o) else { return (0, outfitShiftSD) }
+        guard let c = combinedLowerLimit(o) else { return (0, o == .midseasonOverall ? midseasonOverallPriorSD : outfitShiftSD) }
         return (band(o).0 - c.mean, c.sd)
     }
 
@@ -260,6 +274,8 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public func band(_ o: Outerwear) -> (Double, Double) {
         switch o {
         case .winterOverall: return (-40, winterOverallWarmFrom)
+        case .overallRainPants: return (-40, winterOverallWarmFrom - overallRainPantsWarmer)
+        case .midseasonOverall: return (midseasonOverallCoolFrom, midseasonOverallWarmFrom)
         case .linedRainGear: return (linedRainGearCoolFrom, linedRainGearWarmFrom)
         case .rainGear: return (unlinedRainGearFrom, unlinedRainGearWarmFrom)
         case .softshell: return (softshellCoolFrom, softshellWarmFrom)
