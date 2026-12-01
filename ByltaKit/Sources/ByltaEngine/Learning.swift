@@ -144,9 +144,13 @@ public struct Learner: Sendable {
 public struct FeedbackDay: Sendable, Codable, Equatable {
     public var exposure: DayExposure
     public var reports: [FeedbackReport]
-    public init(exposure: DayExposure, reports: [FeedbackReport]) {
+    /// What most of the other children wore that day. Evidence about where the preschool's outfit limits lie
+    /// (the garment shifts β), never about this child's own offset. Optional for older logs.
+    public var peersWore: Outerwear?
+    public init(exposure: DayExposure, reports: [FeedbackReport], peersWore: Outerwear? = nil) {
         self.exposure = exposure
         self.reports = reports
+        self.peersWore = peersWore
     }
 }
 

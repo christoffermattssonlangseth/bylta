@@ -80,6 +80,10 @@ public struct FamilyModel: Sendable {
             }
             current = next
         }
+        // Days with only a "what the others wore" observation move the garment limits but have no per-child step.
+        if members.contains(where: { $0.days.contains { $0.reports.isEmpty && $0.peersWore != nil } }) {
+            current = posterior(members)
+        }
         current.steps = steps
         return current
     }
@@ -165,6 +169,21 @@ public struct FamilyModel: Sendable {
                 let pr = config.outfitPrior(o)
                 var lp = g.map { logNormal($0, pr.mean, pr.sd) }
                 var any = false
+                // What the other children wore: once per day for the family (siblings share a preschool).
+                var seenPeerDays = Set<Date>()
+                for member in members {
+                    for day in member.days where day.peersWore == o {
+                        let key = Calendar.current.startOfDay(for: day.exposure.date)
+                        guard seenPeerDays.insert(key).inserted else { continue }
+                        any = true
+                        let typical = day.exposure.coldestFeelsLike - rho * (day.exposure.rawness ?? 0)
+                        for (k, beta) in g.enumerated() {
+                            let d = config.comfortMargin(o, effective: typical + beta)
+                            let p = Learner.comfortLikelihood(.justRight, u: d, tau: config.feedbackTau, noise: config.peerNoise)
+                            lp[k] += config.peerWeight * log(max(p, 1e-12))
+                        }
+                    }
+                }
                 for member in members {
                     let theta = childPosteriors[member.child.id]?.mean ?? 0
                     for day in member.days where day.exposure.outerwear == o {

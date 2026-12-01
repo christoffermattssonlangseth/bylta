@@ -75,6 +75,11 @@ import ByltaEngine
         self.note = note
     }
 
+    /// "What most of the other kids wore" is stored as a feedback record with this source and the outerwear
+    /// as the answer, so it syncs like any grading. It is not a report about the child.
+    static let peersSource = "peers"
+    var peersWore: Outerwear? { sourceRaw == Self.peersSource ? Outerwear(rawValue: answerRaw) : nil }
+
     var report: FeedbackReport? {
         guard let s = FeedbackSource(rawValue: sourceRaw), let a = FeedbackAnswer(rawValue: answerRaw) else { return nil }
         return FeedbackReport(id: id, date: createdAt, source: s, answer: a, note: note)

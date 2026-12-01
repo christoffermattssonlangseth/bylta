@@ -536,7 +536,17 @@ private struct GivenFeedbackRow: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(given.sorted { $0.createdAt < $1.createdAt }, id: \.id) { f in
-                        if let r = f.report {
+                        if let o = f.peersWore {
+                            Menu {
+                                Text("De flesta andra barn: \(formatter.name(o).lowercased())")
+                                Button(role: .destructive) { onRemove(f) } label: { Label("Ta bort", systemImage: "trash") }
+                            } label: {
+                                Label(formatter.name(o), systemImage: "person.3.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 9).padding(.vertical, 6)
+                                    .background(.white.opacity(0.1), in: Capsule())
+                            }
+                        } else if let r = f.report {
                             Menu {
                                 if let n = f.note { Text("”\(n)”") }
                                 Button(role: .destructive) { onRemove(f) } label: {

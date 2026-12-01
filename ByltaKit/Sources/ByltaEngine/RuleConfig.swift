@@ -206,6 +206,10 @@ public struct RuleConfig: Sendable, Codable, Equatable {
     public var offsetPriorSD = 1.5
     /// Ordinal feedback model: "just right" covers latent comfort within ±tau °C.
     public var feedbackTau = 1.5
+    /// "Most of the other kids wore X": a "just right in X" report for a typical child (θ = 0), heavily discounted,
+    /// since other parents guess too and tend to overdress.
+    public var peerNoise = 2.0
+    public var peerWeight = 0.5
     /// Hierarchical comfort model: θ_child = δ_family + ε_child. Marginal prior SD is √(1.0² + 1.12²) ≈ 1.5.
     public var familyShiftSD = 1.0
     public var individualSD = 1.12

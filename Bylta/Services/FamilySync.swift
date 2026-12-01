@@ -368,6 +368,9 @@ final class FamilySync {
                                    answer: .init(rawValue: answer) ?? .justRight, note: r["note"] as? String)
             f.id = uuid
             f.createdAt = r["createdAt"] as? Date ?? f.createdAt
+            // Keep the raw values, so "what the other kids wore" (source "peers") survives the round trip.
+            f.sourceRaw = source
+            f.answerRaw = answer
             context.insert(f)
         case "Day":
             guard let child = (r["childID"] as? String).flatMap(UUID.init(uuidString:)), let day = r["day"] as? Date,

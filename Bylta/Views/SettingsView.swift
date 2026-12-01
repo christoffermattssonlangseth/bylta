@@ -332,7 +332,7 @@ private struct HistorySection: View {
     @Query private var dayRecords: [DayRecord]
 
     var body: some View {
-        let mine = feedback.filter { $0.childID == child.id }
+        let mine = feedback.filter { $0.childID == child.id || $0.peersWore != nil }
         let days = Dictionary(grouping: mine, by: \.day).sorted { $0.key > $1.key }
         let rho = LearningService.fit(in: context).rawness.mean
         if days.isEmpty {
@@ -350,7 +350,15 @@ private struct HistorySection: View {
                     }
                 }
                 ForEach(reports, id: \.id) { f in
-                    if let r = f.report {
+                    if let o = f.peersWore {
+                        Label("De flesta andra: \(formatter.name(o).lowercased())", systemImage: "person.3.fill")
+                            .foregroundStyle(.secondary)
+                            .swipeActions {
+                                Button(role: .destructive) { LearningService.removeFeedback(f, in: context) } label: {
+                                    Label("Ta bort", systemImage: "trash")
+                                }
+                            }
+                    } else if let r = f.report {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(Look.emoji(r.answer))  \(formatter.name(r.answer)) · \(formatter.name(r.source))")
                             if let n = r.note { Text("”\(n)”").font(.caption).italic().foregroundStyle(.secondary) }

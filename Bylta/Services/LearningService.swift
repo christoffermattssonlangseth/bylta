@@ -13,9 +13,15 @@ enum LearningService {
         let days = (try? context.fetch(FetchDescriptor<DayRecord>(predicate: #Predicate { $0.childID == id }))) ?? []
         let reports = (try? context.fetch(FetchDescriptor<FeedbackRecord>(predicate: #Predicate { $0.childID == id }))) ?? []
         let byDay = Dictionary(grouping: reports, by: \.day)
+        // "What the other kids wore" is one observation per day for the family, whichever child it was saved under.
+        let peers = (try? context.fetch(FetchDescriptor<FeedbackRecord>(predicate: #Predicate { $0.sourceRaw == "peers" }))) ?? []
+        let peersByDay = Dictionary(grouping: peers, by: \.day).compactMapValues { $0.max { $0.createdAt < $1.createdAt }?.peersWore }
         return days.compactMap { d in
-            guard let e = d.exposure, let r = byDay[d.day], !r.isEmpty else { return nil }
-            return FeedbackDay(exposure: e, reports: r.compactMap(\.report))
+            guard let e = d.exposure else { return nil }
+            let r = (byDay[d.day] ?? []).compactMap(\.report)
+            let p = peersByDay[d.day]
+            guard !r.isEmpty || p != nil else { return nil }
+            return FeedbackDay(exposure: e, reports: r, peersWore: p)
         }
     }
 
@@ -94,6 +100,20 @@ enum LearningService {
 
     static func addFeedback(child: UUID, day: Date, source: FeedbackSource, answer: FeedbackAnswer, note: String?, in context: ModelContext) {
         let record = FeedbackRecord(childID: child, day: dayStart(day), source: source, answer: answer, note: note)
+        context.insert(record)
+        try? context.save()
+        invalidate()
+        FamilySync.shared?.feedbackAdded(record.id)
+    }
+
+    /// Saves what most of the other kids wore today, replacing any earlier answer for the day (for the whole family).
+    static func setPeers(_ o: Outerwear, child: UUID, day: Date, in context: ModelContext) {
+        let start = dayStart(day), src = FeedbackRecord.peersSource
+        let old = (try? context.fetch(FetchDescriptor<FeedbackRecord>(predicate: #Predicate { $0.sourceRaw == src && $0.day == start }))) ?? []
+        for f in old { FamilySync.shared?.feedbackDeleted(f.id); context.delete(f) }
+        let record = FeedbackRecord(childID: child, day: start, source: .parent, answer: .justRight)
+        record.sourceRaw = src
+        record.answerRaw = o.rawValue
         context.insert(record)
         try? context.save()
         invalidate()

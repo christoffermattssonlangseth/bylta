@@ -432,6 +432,26 @@
         }
       }
     },
+    "De flesta andra barn: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most other kids: %@"
+          }
+        }
+      }
+    },
+    "De flesta andra: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most others: %@"
+          }
+        }
+      }
+    },
     "Dela med en annan förälder": {
       "localizations": {
         "en": {
@@ -1262,6 +1282,16 @@
         }
       }
     },
+    "Lär Bylta var förskolans gränser går, inte hur varmt %@ går. Räknas svagare än en pedagogs svar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teaches Bylta where your preschool's limits are, not how warm %@ runs. Counts for less than a teacher's answer."
+          }
+        }
+      }
+    },
     "Lär sig…": {
       "localizations": {
         "en": {
@@ -1768,6 +1798,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What the kids should wear today."
+          }
+        }
+      }
+    },
+    "Vad hade de flesta andra barn på?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What did most of the other kids wear?"
           }
         }
       }
