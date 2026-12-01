@@ -145,11 +145,11 @@ with $\tau=1.5$ and $s=1.2$, $1.5$, $2.5$\,\textdegree C for teachers (who see t
 
 Siblings share clothes, a yard and a parent's judgement, so we pool them:
 \begin{equation}
-\delta\sim\N(0,1),\qquad\theta_i\mid\delta\sim\N(\delta,1.12^2),
+\delta\sim\N(0,1),\qquad\theta_i\mid\delta\sim\N(\delta+a_i,1.12^2),
 \end{equation}
-giving each child the marginal prior $\N(0,1.5^2)$. On a grid $\{g_k\}$ over $[-8,8]$ (step 0.25) we accumulate each child's log-likelihood $\ell_i(\theta)$, its evidence about the family effect $\lambda_i(\delta)=\log\sum_k e^{\ell_i(g_k)}\N(g_k;\delta,1.12^2)$, and the family posterior $p(\delta\mid\data)\propto\N(\delta;0,1)\prod_ie^{\lambda_i(\delta)}$. Each child's posterior uses a \emph{leave-one-out} family prior, so its own data are not counted twice:
+giving each child the marginal prior $\N(a_i,1.5^2)$, where the age term $a_i$ ($-1$\,\textdegree C at one year, $-0.5$ at two, 0 from three) encodes the guidance that the youngest should be dressed warmer. On a grid $\{g_k\}$ over $[-8,8]$ (step 0.25) we accumulate each child's log-likelihood $\ell_i(\theta)$, its evidence about the family effect $\lambda_i(\delta)=\log\sum_k e^{\ell_i(g_k)}\N(g_k;\delta+a_i,1.12^2)$, and the family posterior $p(\delta\mid\data)\propto\N(\delta;0,1)\prod_ie^{\lambda_i(\delta)}$. Each child's posterior uses a \emph{leave-one-out} family prior, so its own data are not counted twice:
 \begin{equation}\label{eq:loo}
-p(\theta_i\mid\data)\propto e^{\ell_i(\theta_i)}\sum_j\N(\theta_i;g_j,1.12^2)\,p(\delta=g_j\mid\data_{-i}).
+p(\theta_i\mid\data)\propto e^{\ell_i(\theta_i)}\sum_j\N(\theta_i;g_j+a_i,1.12^2)\,p(\delta=g_j\mid\data_{-i}).
 \end{equation}
 This is exact up to the grid and costs $O(nG^2)$ for $n$ children, milliseconds on a phone; with one child it reduces to the non-hierarchical model with prior $\N(0,1.5^2)$. The posterior is a function of the feedback log, which the app refits from scratch: deleting a mis-tap undoes it exactly, and reports synced from the other parent's phone merge without order effects.
 
