@@ -19,6 +19,8 @@ let package = Package(
         // Simulation study for the paper (paper/): writes CSVs that the LaTeX figures plot.
         // Run: swift run -c debug ByltaSim ../paper/data
         .executableTarget(name: "ByltaSim", dependencies: ["ByltaEngine"]),
+        // Golden test vectors for the Android (Kotlin) port: swift run ByltaGolden ../android/engine/src/test/resources/golden.json
+        .executableTarget(name: "ByltaGolden", dependencies: ["ByltaEngine"]),
         .testTarget(name: "ByltaEngineTests", dependencies: ["ByltaEngine"]),
         .testTarget(
             name: "SMHIClientTests",

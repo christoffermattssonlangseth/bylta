@@ -107,7 +107,7 @@ public struct WetCalibration: Sendable, Codable, Equatable {
     }
 
     /// One day's outcome, weighted by how reliable the reporter is.
-    mutating func update(predicted p: Double, gotWet: Bool, weight: Double) {
+    public mutating func update(predicted p: Double, gotWet: Bool, weight: Double) {
         var i = 0
         var w = weights
         let lp = Physics.logit(min(max(p, 0.01), 0.99))

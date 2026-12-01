@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bylta</string>
+    <string name="widget_description">Vad barnen ska ha på sig idag.</string>
+</resources>

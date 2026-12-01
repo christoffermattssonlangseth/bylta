@@ -193,7 +193,12 @@ public struct SignalAnalyzer: Sendable {
         let pLiquid = zip(hours, precipWeights).reduce(0) { $0 + probabilityLiquid($1.0) * $1.1 } / max(weightSum, 1e-9)
         let expectedMM = hours.reduce(0) { $0 + max($1.precipitationMean, 0) }
         let types = hours.map(\.precipitationType).filter { $0 != .none && $0 != .unknown }
-        let dominant = Dictionary(grouping: types, by: { $0 }).max { $0.value.count < $1.value.count }?.key ?? .none
+        // Most frequent type; ties go to the one that appears first (deterministic, unlike dictionary order).
+        let counts = Dictionary(grouping: types, by: { $0 }).mapValues(\.count)
+        let dominant = types.reduce(PrecipitationType?.none) { best, t in
+            guard let b = best else { return t }
+            return counts[t]! > counts[b]! ? t : b
+        } ?? .none
 
         // Antecedent conditions: observations, then forecast hours to fill the gap up to the window start.
         // Rain counts for 24 h. Snow counts for the whole span we know about, because it stays on the ground.
